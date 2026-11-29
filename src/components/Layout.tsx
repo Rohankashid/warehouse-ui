@@ -10,8 +10,17 @@ import {
   Warehouse,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
@@ -26,6 +35,7 @@ export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
   if (!user) return null;
 
@@ -49,8 +59,14 @@ export const Layout: React.FC = () => {
     },
   ].filter((item) => item.visible);
 
-  const handleLogout = () => {
+  const confirmLogout = () => {
+    const signedOutUser = user.username;
+    setLogoutDialogOpen(false);
+    setMobileMenuOpen(false);
     logout();
+    toast.info("Signed out", {
+      description: `Session ended for ${signedOutUser}.`,
+    });
     navigate("/login");
   };
 
@@ -120,7 +136,8 @@ export const Layout: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleLogout}
+                onClick={() => setLogoutDialogOpen(true)}
+                data-testid="logout-trigger-button"
                 className="hidden md:inline-flex"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -178,7 +195,10 @@ export const Layout: React.FC = () => {
               type="button"
               variant="outline"
               size="sm"
-              onClick={handleLogout}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setLogoutDialogOpen(true);
+              }}
               className="w-full justify-start"
             >
               <LogOut className="h-4 w-4" />
@@ -191,6 +211,38 @@ export const Layout: React.FC = () => {
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <Outlet />
       </main>
+
+      <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Sign out of GridFlow WMS?</DialogTitle>
+            <DialogDescription>
+              You are currently signed in as{" "}
+              <strong className="text-foreground">{user.username}</strong> (
+              {user.role}). Confirm to end your active session.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLogoutDialogOpen(false)}
+              data-testid="cancel-logout-button"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={confirmLogout}
+              data-testid="confirm-logout-button"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign out</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

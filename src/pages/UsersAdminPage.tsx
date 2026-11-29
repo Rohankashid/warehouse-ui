@@ -7,6 +7,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -86,10 +87,12 @@ export const UsersAdminPage: React.FC = () => {
         password: newPassword,
         role: newRole,
       });
+      const msg = `Created user '${created.username}' with role ${created.role}.`;
       setBanner({
         type: "success",
-        message: `Created user '${created.username}' with role ${created.role}.`,
+        message: msg,
       });
+      toast.success(msg);
       setNewUsername("");
       setNewPassword("");
       setNewRole("TECHNICIAN");
@@ -109,10 +112,12 @@ export const UsersAdminPage: React.FC = () => {
     try {
       const updated = await api.updateUser(target.id, { role });
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      const msg = `Updated '${updated.username}' role to ${updated.role}.`;
       setBanner({
         type: "success",
-        message: `Updated '${updated.username}' role to ${updated.role}.`,
+        message: msg,
       });
+      toast.success(msg);
     } catch (err) {
       setBanner({
         type: "error",
@@ -128,10 +133,12 @@ export const UsersAdminPage: React.FC = () => {
     setSavingReset(true);
     try {
       await api.updateUser(resetTarget.id, { password: resetPasswordValue });
+      const msg = `Password reset for '${resetTarget.username}'.`;
       setBanner({
         type: "success",
-        message: `Password reset for '${resetTarget.username}'.`,
+        message: msg,
       });
+      toast.success(msg);
       setResetTarget(null);
       setResetPasswordValue("");
     } catch (err) {
@@ -150,10 +157,12 @@ export const UsersAdminPage: React.FC = () => {
     try {
       await api.deleteUser(target.id);
       setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      const msg = `Removed access for '${target.username}'.`;
       setBanner({
         type: "success",
-        message: `Removed access for '${target.username}'.`,
+        message: msg,
       });
+      toast.success(msg);
     } catch (err) {
       setBanner({
         type: "error",

@@ -8,6 +8,7 @@ import {
   PackagePlus,
   RefreshCw,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ export const WarehouseMapPage: React.FC = () => {
 
   const handleLoadSuccess = (res: OperationResponse) => {
     setBanner({ type: "success", message: res.message });
+    toast.success("Pallet loaded", { description: res.message });
     if (res.pallet.location_code) {
       setSelectedCode(res.pallet.location_code);
     }
@@ -125,15 +127,18 @@ export const WarehouseMapPage: React.FC = () => {
     try {
       const res = await api.unloadPallet(locationCode);
       setBanner({ type: "success", message: res.message });
+      toast.success("Pallet unloaded", { description: res.message });
       await fetchMap(true);
     } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : `Failed to unload location ${locationCode}.`;
       setBanner({
         type: "error",
-        message:
-          err instanceof ApiError
-            ? err.message
-            : `Failed to unload location ${locationCode}.`,
+        message: msg,
       });
+      toast.error("Unload failed", { description: msg });
     } finally {
       setUnloadingCode(null);
     }

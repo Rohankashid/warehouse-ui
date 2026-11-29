@@ -42,6 +42,13 @@ async function loginViaUi(page: Page, username: string, password: string) {
   await expect(page.getByTestId("current-username")).toHaveText(username);
 }
 
+async function logoutViaUi(page: Page) {
+  await page.getByTestId("logout-trigger-button").click();
+  await expect(page.getByText("Sign out of GridFlow WMS?")).toBeVisible();
+  await page.getByTestId("confirm-logout-button").click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+}
+
 test.describe("Warehouse Management System E2E", () => {
   test("1. Role-based login and RBAC enforcement in UI and API", async ({
     page,
@@ -49,8 +56,16 @@ test.describe("Warehouse Management System E2E", () => {
   }) => {
     const creds = getDemoCreds();
 
+    // Invalid credentials show authentication failure toast
+    await page.goto("/login");
+    await page.getByLabel("Username").fill(creds.auditor.username);
+    await page.getByLabel("Password").fill("WrongPassword123!");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Authentication failed")).toBeVisible();
+
     // Auditor: read-only access + dashboard, no Load or User Management
     await loginViaUi(page, creds.auditor.username, creds.auditor.password);
+    await expect(page.getByText(`Signed in as ${creds.auditor.username}`)).toBeVisible();
     await expect(page.getByTestId("current-role")).toHaveText("AUDITOR");
     await expect(page.getByRole("link", { name: "Auditor Dashboard" })).toBeVisible();
     await expect(page.getByRole("link", { name: "User Management" })).toHaveCount(0);
@@ -85,8 +100,17 @@ test.describe("Warehouse Management System E2E", () => {
     });
     expect(forbiddenLoad.status()).toBe(403);
 
+    // Canceling logout dialog keeps user signed in; confirming logs out with toast
+    await page.getByTestId("logout-trigger-button").click();
+    await expect(page.getByText("Sign out of GridFlow WMS?")).toBeVisible();
+    await page.getByTestId("cancel-logout-button").click();
+    await expect(page.getByTestId("current-username")).toHaveText(
+      creds.auditor.username
+    );
+
     // Technician: map + shuttle + load, no auditor dashboard or user admin
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await logoutViaUi(page);
+    await expect(page.getByText(`Session ended for ${creds.auditor.username}.`)).toBeVisible();
     await loginViaUi(page, creds.technician.username, creds.technician.password);
     await expect(page.getByTestId("current-role")).toHaveText("TECHNICIAN");
     await expect(page.getByTestId("open-load-button")).toBeVisible();
@@ -97,7 +121,7 @@ test.describe("Warehouse Management System E2E", () => {
     await expect(page.getByText("Access Restricted")).toBeVisible();
 
     // Admin: sees all navigation links
-    await page.getByRole("button", { name: "Sign out" }).click();
+    await logoutViaUi(page);
     await loginViaUi(page, creds.admin.username, creds.admin.password);
     await expect(page.getByTestId("current-role")).toHaveText("ADMIN");
     await expect(page.getByRole("link", { name: "Auditor Dashboard" })).toBeVisible();

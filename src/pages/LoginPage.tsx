@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { AlertCircle, Lock, Warehouse } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,29 +38,33 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (!username.trim() || !password) {
-      setError("Enter both username and password.");
+      const msg = "Enter both username and password.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
     setSubmitting(true);
     try {
       const profile = await login(username.trim(), password);
+      toast.success(`Signed in as ${profile.username}`, {
+        description: `Role: ${profile.role}`,
+      });
       if (profile.role === "AUDITOR") {
         navigate("/auditor", { replace: true });
       } else {
         navigate("/map", { replace: true });
       }
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(
-          err.status === 401
+      const msg =
+        err instanceof ApiError
+          ? err.status === 401
             ? "Invalid username or password, or account disabled."
             : err.message
-        );
-      } else {
-        setError(
-          "Unable to reach the warehouse API. Check that the server is running."
-        );
-      }
+          : "Unable to reach the warehouse API. Check that the server is running.";
+      setError(msg);
+      toast.error("Authentication failed", {
+        description: msg,
+      });
     } finally {
       setSubmitting(false);
     }
