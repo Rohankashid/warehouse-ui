@@ -95,7 +95,7 @@ npm test
 
 ### Recorded Test Results
 
-- **Playwright E2E (`npm test`):** **6 / 6 passed** (`17.8s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
+- **Playwright E2E (`npm test`):** **6 / 6 passed** (`17.3s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
   1. Role-based login, password eye toggle, auth toast feedback, logout confirmation dialog, & UI/API RBAC enforcement (`ADMIN`, `AUDITOR`, `TECHNICIAN`).
   2. Technician Load → DB persistence across reload → Unload lifecycle.
   3. Transfer point `A1` enforcement & invalid quantity/location rejection.

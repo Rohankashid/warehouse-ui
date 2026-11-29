@@ -56,14 +56,14 @@ export const LoginPage: React.FC = () => {
         navigate("/map", { replace: true });
       }
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.status === 401
-            ? "Invalid username or password, or account disabled."
-            : err.message
-          : "Unable to reach the warehouse API. Check that the server is running.";
+      const isAuthRejected = err instanceof ApiError && err.status === 401;
+      const msg = isAuthRejected
+        ? "Invalid username or password, or account disabled."
+        : err instanceof ApiError
+        ? err.message
+        : "Service is temporarily unavailable. Please check your connection and try again.";
       setError(msg);
-      toast.error("Authentication failed", {
+      toast.error(isAuthRejected ? "Authentication failed" : "Unable to sign in", {
         description: msg,
       });
     } finally {

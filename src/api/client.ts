@@ -86,7 +86,16 @@ async function fetchWithTimeout(
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new ApiError("Request timed out while waiting for API.", 408);
+      throw new ApiError(
+        "The request took too long to complete. Please try again in a moment.",
+        408
+      );
+    }
+    if (err instanceof TypeError) {
+      throw new ApiError(
+        "Service is temporarily unavailable. Please check your connection and try again.",
+        503
+      );
     }
     throw err;
   } finally {
