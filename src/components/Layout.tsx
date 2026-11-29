@@ -10,7 +10,6 @@ import {
   PanelLeftOpen,
   Users,
   Warehouse,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +23,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 
@@ -259,61 +264,86 @@ export const Layout: React.FC = () => {
               variant="outline"
               size="icon"
               aria-label="Toggle navigation menu"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen(true)}
             >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
-              )}
+              <Menu className="h-4 w-4" />
             </Button>
           </div>
-
-          {mobileMenuOpen && (
-            <div className="border-t bg-card px-4 py-3 space-y-2">
-              <div className="flex items-center justify-between pb-2">
-                <span className="text-sm font-medium">{user.username}</span>
-                <Badge variant={ROLE_VARIANT[user.role] ?? "secondary"}>
-                  {user.role}
-                </Badge>
-              </div>
-              <Separator />
-              <nav className="flex flex-col gap-1 pt-1" aria-label="Mobile navigation">
-                {navItems.map(({ to, label, icon: Icon }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={({ isActive }) =>
-                      cn(
-                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                      )
-                    }
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{label}</span>
-                  </NavLink>
-                ))}
-              </nav>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setLogoutDialogOpen(true);
-                }}
-                className="w-full justify-start"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign out</span>
-              </Button>
-            </div>
-          )}
         </header>
+
+        {/* Right-side Mobile Navigation Drawer (Sheet) */}
+        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+          <SheetContent side="right" className="gap-4">
+            <div className="flex items-center gap-2.5 pr-8">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Warehouse className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <SheetTitle className="truncate">GridFlow WMS</SheetTitle>
+                <SheetDescription className="truncate">
+                  5×5 Automated Storage
+                </SheetDescription>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold uppercase text-primary">
+                  {user.username.slice(0, 2)}
+                </div>
+                <span className="text-sm font-medium truncate">
+                  {user.username}
+                </span>
+              </div>
+              <Badge variant={ROLE_VARIANT[user.role] ?? "secondary"}>
+                {user.role}
+              </Badge>
+            </div>
+
+            <nav
+              className="flex flex-col gap-1 flex-1"
+              aria-label="Mobile navigation"
+            >
+              {navItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    cn(
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                      isActive
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </nav>
+
+            <Separator />
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setLogoutDialogOpen(true);
+              }}
+              className="w-full justify-center"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign out</span>
+            </Button>
+          </SheetContent>
+        </Sheet>
 
         <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <Outlet />

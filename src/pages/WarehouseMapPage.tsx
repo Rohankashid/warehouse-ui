@@ -247,37 +247,48 @@ export const WarehouseMapPage: React.FC = () => {
 
       {/* Legend & Spotlight Filters */}
       <Card>
-        <CardContent className="p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <CardContent className="p-3.5 sm:px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div
             aria-label="Warehouse map legend"
-            className="flex flex-wrap items-center gap-3 text-xs sm:text-sm"
+            className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3"
           >
-            <span className="font-semibold text-muted-foreground uppercase tracking-wider text-xs">
+            <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px] shrink-0">
               Legend
             </span>
-            <Badge variant="info" className="gap-1.5 py-1">
-              <ArrowLeftRight className="h-3 w-3" />
-              <span>A1 Transfer Dock</span>
-            </Badge>
-            <Badge variant="success" className="gap-1.5 py-1">
-              <CheckCircle2 className="h-3 w-3" />
-              <span>FREE (Green)</span>
-            </Badge>
-            <Badge variant="danger" className="gap-1.5 py-1">
-              <Package className="h-3 w-3" />
-              <span>OCCUPIED (Red)</span>
-            </Badge>
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2.5">
+              <Badge
+                variant="info"
+                className="w-full sm:w-auto justify-center gap-1 py-1 px-2 text-[11px] sm:text-xs"
+              >
+                <ArrowLeftRight className="h-3 w-3 shrink-0" />
+                <span className="truncate">A1 Transfer</span>
+              </Badge>
+              <Badge
+                variant="success"
+                className="w-full sm:w-auto justify-center gap-1 py-1 px-2 text-[11px] sm:text-xs"
+              >
+                <CheckCircle2 className="h-3 w-3 shrink-0" />
+                <span className="truncate">Free</span>
+              </Badge>
+              <Badge
+                variant="danger"
+                className="w-full sm:w-auto justify-center gap-1 py-1 px-2 text-[11px] sm:text-xs"
+              >
+                <Package className="h-3 w-3 shrink-0" />
+                <span className="truncate">Occupied</span>
+              </Badge>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto sm:ml-auto">
-            <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-md border bg-muted/40 p-0.5">
               {(["ALL", "FREE", "OCCUPIED"] as const).map((item) => (
                 <button
                   key={item}
                   type="button"
                   onClick={() => setFilter(item)}
                   className={cn(
-                    "rounded-sm px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    "rounded-sm px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer text-center",
                     filter === item
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -311,15 +322,15 @@ export const WarehouseMapPage: React.FC = () => {
       {/* Main Grid + Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Card className="lg:col-span-2 overflow-hidden">
-          <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
+          <CardHeader className="pb-2 flex-col sm:flex-row sm:items-center sm:justify-between gap-1 space-y-0">
             <div>
               <CardTitle className="text-base">Floor Matrix (A–E × 1–5)</CardTitle>
               <CardDescription>
                 Select any location to inspect stock or execute shuttle transfers
               </CardDescription>
             </div>
-            <span className="text-xs text-muted-foreground tabular-nums xl:hidden">
-              {new Date(mapData.updated_at).toLocaleTimeString()}
+            <span className="text-[11px] text-muted-foreground tabular-nums xl:hidden shrink-0">
+              Updated {new Date(mapData.updated_at).toLocaleTimeString()}
             </span>
           </CardHeader>
 
