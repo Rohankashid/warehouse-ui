@@ -288,6 +288,18 @@ test.describe("Warehouse Management System E2E", () => {
     await expect(page.getByTestId("auditor-7day-chart")).toBeVisible();
     await expect(page.locator('[data-testid^="chart-day-"]')).toHaveCount(7);
 
+    // Inventory search & clear + Transfers tab search
+    const invSearch = page.getByTestId("inventory-search-input");
+    await invSearch.fill("PLT-1001");
+    await expect(page.getByTestId("inventory-row")).toHaveCount(1);
+    await page.getByRole("button", { name: "Clear inventory search" }).click();
+    await expect(page.getByTestId("inventory-row")).toHaveCount(8);
+
+    await page.getByRole("tab", { name: /Recent Transfers/i }).click();
+    await expect(page.getByTestId("transfers-search-input")).toBeVisible();
+    await page.getByTestId("transfers-search-input").fill("PLT-1001");
+    await expect(page.getByTestId("movement-row").first()).toContainText("PLT-1001");
+
     // Shuttle status assertions
     await page.getByRole("link", { name: "Shuttle Status" }).click();
     await expect(page.getByTestId("shuttle-identifier")).toContainText("SHUTTLE");

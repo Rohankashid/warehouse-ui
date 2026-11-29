@@ -1,11 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
   KeyRound,
+  Search,
   Trash2,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -59,6 +61,17 @@ export const UsersAdminPage: React.FC = () => {
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [savingReset, setSavingReset] = useState(false);
+  const [userQuery, setUserQuery] = useState("");
+
+  const filteredUsers = useMemo(() => {
+    const q = userQuery.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.username.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q)
+    );
+  }, [users, userQuery]);
 
   const loadUsers = async () => {
     try {
@@ -266,11 +279,32 @@ export const UsersAdminPage: React.FC = () => {
 
       {/* Accounts Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
           <CardTitle className="flex items-center gap-2 text-base">
             <Users className="h-4 w-4 text-muted-foreground" />
             <span>Accounts ({users.length})</span>
           </CardTitle>
+          <div className="relative w-full sm:w-64 shrink-0">
+            <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+            <Input
+              type="text"
+              aria-label="Search accounts"
+              value={userQuery}
+              onChange={(e) => setUserQuery(e.target.value)}
+              placeholder="Filter username or role..."
+              className="pl-9 pr-8"
+            />
+            {userQuery && (
+              <button
+                type="button"
+                aria-label="Clear account search"
+                onClick={() => setUserQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -278,9 +312,9 @@ export const UsersAdminPage: React.FC = () => {
               Loading users...
             </p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
+            <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+              <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
+                <TableRow className="hover:bg-transparent">
                   <TableHead>Username</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Status</TableHead>
@@ -288,7 +322,17 @@ export const UsersAdminPage: React.FC = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((u) => {
+                {filteredUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="py-8 text-center text-muted-foreground"
+                    >
+                      No matching accounts found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredUsers.map((u) => {
                   const isSelf = u.id === currentUser?.id;
                   return (
                     <TableRow key={u.id} data-testid={`user-row-${u.username}`}>
@@ -351,7 +395,7 @@ export const UsersAdminPage: React.FC = () => {
                       </TableCell>
                     </TableRow>
                   );
-                })}
+                }))}
               </TableBody>
             </Table>
           )}

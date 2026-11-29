@@ -4,10 +4,13 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
   History,
   PackageCheck,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -34,15 +37,29 @@ import { api, ApiError } from "@/api/client";
 import { cn } from "@/lib/utils";
 import type { AuditorDashboardResponse } from "@/types";
 
+const PAGE_SIZE = 10;
+
 export const AuditorDashboardPage: React.FC = () => {
   const [data, setData] = useState<AuditorDashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
-  const loadDashboard = async () => {
+  // Inventory search & pagination
+  const [inventoryQuery, setInventoryQuery] = useState("");
+  const [inventoryPage, setInventoryPage] = useState(1);
+
+  // Movements search, filter & pagination
+  const [movementQuery, setMovementQuery] = useState("");
+  const [movementActionFilter, setMovementActionFilter] = useState<
+    "ALL" | "LOAD" | "UNLOAD"
+  >("ALL");
+  const [movementPage, setMovementPage] = useState(1);
+
+  const loadDashboard = async (isManualRefresh = false) => {
     setError(null);
+    if (isManualRefresh) setRefreshing(true);
     try {
       const res = await api.getAuditorDashboard();
       setData(res);
@@ -59,6 +76,7 @@ export const AuditorDashboardPage: React.FC = () => {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -68,16 +86,60 @@ export const AuditorDashboardPage: React.FC = () => {
 
   const filteredPallets = useMemo(() => {
     if (!data) return [];
-    const q = query.trim().toLowerCase();
+    const q = inventoryQuery.trim().toLowerCase();
     if (!q) return data.active_pallets;
     return data.active_pallets.filter(
       (p) =>
         p.pallet_number.toLowerCase().includes(q) ||
         p.barcode.toLowerCase().includes(q) ||
         p.item_name.toLowerCase().includes(q) ||
-        (p.location_code ?? "").toLowerCase().includes(q)
+        (p.location_code ?? "").toLowerCase().includes(q) ||
+        (p.loaded_by_username ?? "").toLowerCase().includes(q) ||
+        String(p.quantity).includes(q)
     );
-  }, [data, query]);
+  }, [data, inventoryQuery]);
+
+  const inventoryTotalPages = Math.max(
+    1,
+    Math.ceil(filteredPallets.length / PAGE_SIZE)
+  );
+  const safeInventoryPage = Math.min(inventoryPage, inventoryTotalPages);
+  const pagedPallets = useMemo(() => {
+    const start = (safeInventoryPage - 1) * PAGE_SIZE;
+    return filteredPallets.slice(start, start + PAGE_SIZE);
+  }, [filteredPallets, safeInventoryPage]);
+
+  const filteredMovements = useMemo(() => {
+    if (!data) return [];
+    const q = movementQuery.trim().toLowerCase();
+    return data.recent_movements.filter((m) => {
+      if (movementActionFilter !== "ALL" && m.action !== movementActionFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const route = `${m.from_location} -> ${m.to_location}`.toLowerCase();
+      return (
+        m.action.toLowerCase().includes(q) ||
+        m.pallet_number.toLowerCase().includes(q) ||
+        m.item_name.toLowerCase().includes(q) ||
+        m.barcode.toLowerCase().includes(q) ||
+        m.from_location.toLowerCase().includes(q) ||
+        m.to_location.toLowerCase().includes(q) ||
+        route.includes(q) ||
+        (m.performed_by_username ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [data, movementQuery, movementActionFilter]);
+
+  const movementTotalPages = Math.max(
+    1,
+    Math.ceil(filteredMovements.length / PAGE_SIZE)
+  );
+  const safeMovementPage = Math.min(movementPage, movementTotalPages);
+  const pagedMovements = useMemo(() => {
+    const start = (safeMovementPage - 1) * PAGE_SIZE;
+    return filteredMovements.slice(start, start + PAGE_SIZE);
+  }, [filteredMovements, safeMovementPage]);
 
   if (loading) {
     return (
@@ -118,11 +180,14 @@ export const AuditorDashboardPage: React.FC = () => {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => void loadDashboard()}
+          disabled={refreshing}
+          onClick={() => void loadDashboard(true)}
           className="self-start"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
-          <span>Refresh</span>
+          <RefreshCw
+            className={cn("h-3.5 w-3.5", refreshing && "animate-spin")}
+          />
+          <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
         </Button>
       </div>
 
@@ -310,29 +375,47 @@ export const AuditorDashboardPage: React.FC = () => {
         <TabsContent value="inventory">
           <Card>
             <CardHeader className="flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="text-base">
                   Active Pallet Inventory
                 </CardTitle>
                 <CardDescription>
-                  Search stored pallets by slot, pallet number, barcode, or item
+                  Search by slot, pallet #, item, barcode, or operator
                 </CardDescription>
               </div>
-              <div className="relative w-full sm:w-64">
+              <div className="relative w-full sm:w-72 shrink-0">
                 <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter pallet, barcode, slot..."
-                  className="pl-9"
+                  type="text"
+                  aria-label="Search inventory"
+                  data-testid="inventory-search-input"
+                  value={inventoryQuery}
+                  onChange={(e) => {
+                    setInventoryQuery(e.target.value);
+                    setInventoryPage(1);
+                  }}
+                  placeholder="Search pallet, item, slot, operator..."
+                  className="pl-9 pr-8"
                 />
+                {inventoryQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear inventory search"
+                    onClick={() => {
+                      setInventoryQuery("");
+                      setInventoryPage(1);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
+            <CardContent className="space-y-3">
+              <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
+                  <TableRow className="hover:bg-transparent">
                     <TableHead>Slot</TableHead>
                     <TableHead>Pallet #</TableHead>
                     <TableHead>Item / Product</TableHead>
@@ -342,7 +425,7 @@ export const AuditorDashboardPage: React.FC = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredPallets.length === 0 ? (
+                  {pagedPallets.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={6}
@@ -352,8 +435,8 @@ export const AuditorDashboardPage: React.FC = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredPallets.map((pallet) => (
-                      <TableRow key={pallet.id}>
+                    pagedPallets.map((pallet) => (
+                      <TableRow key={pallet.id} data-testid="inventory-row">
                         <TableCell>
                           <Badge variant="outline" className="font-bold">
                             {pallet.location_code}
@@ -377,24 +460,131 @@ export const AuditorDashboardPage: React.FC = () => {
                   )}
                 </TableBody>
               </Table>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span data-testid="inventory-pagination-summary">
+                  Showing{" "}
+                  <strong className="text-foreground">
+                    {filteredPallets.length === 0
+                      ? 0
+                      : (safeInventoryPage - 1) * PAGE_SIZE + 1}
+                    –
+                    {Math.min(
+                      safeInventoryPage * PAGE_SIZE,
+                      filteredPallets.length
+                    )}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-foreground">
+                    {filteredPallets.length}
+                  </strong>
+                  {inventoryQuery
+                    ? ` (filtered from ${data.active_pallets.length})`
+                    : ""}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safeInventoryPage <= 1}
+                    onClick={() =>
+                      setInventoryPage((p) => Math.max(1, p - 1))
+                    }
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </Button>
+                  <span className="px-2 tabular-nums">
+                    Page {safeInventoryPage} / {inventoryTotalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safeInventoryPage >= inventoryTotalPages}
+                    onClick={() =>
+                      setInventoryPage((p) =>
+                        Math.min(inventoryTotalPages, p + 1)
+                      )
+                    }
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="movements">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                Recent Shuttle Transfer Activity
-              </CardTitle>
-              <CardDescription>
-                Latest Load (A1 → slot) and Unload (slot → A1) operations
-              </CardDescription>
+            <CardHeader className="flex-col lg:flex-row lg:items-center lg:justify-between gap-3 space-y-0">
+              <div className="min-w-0">
+                <CardTitle className="text-base">
+                  Recent Shuttle Transfer Activity
+                </CardTitle>
+                <CardDescription>
+                  Load (A1 → slot) and Unload (slot → A1) history
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+                  {(["ALL", "LOAD", "UNLOAD"] as const).map((act) => (
+                    <button
+                      key={act}
+                      type="button"
+                      onClick={() => {
+                        setMovementActionFilter(act);
+                        setMovementPage(1);
+                      }}
+                      className={cn(
+                        "rounded-sm px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                        movementActionFilter === act
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {act}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    type="text"
+                    aria-label="Search transfers"
+                    data-testid="transfers-search-input"
+                    value={movementQuery}
+                    onChange={(e) => {
+                      setMovementQuery(e.target.value);
+                      setMovementPage(1);
+                    }}
+                    placeholder="Search pallet, route, user..."
+                    className="pl-9 pr-8"
+                  />
+                  {movementQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear transfers search"
+                      onClick={() => {
+                        setMovementQuery("");
+                        setMovementPage(1);
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
+            <CardContent className="space-y-3">
+              <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
+                  <TableRow className="hover:bg-transparent">
                     <TableHead>Action</TableHead>
                     <TableHead>Pallet #</TableHead>
                     <TableHead>Item</TableHead>
@@ -404,18 +594,18 @@ export const AuditorDashboardPage: React.FC = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.recent_movements.length === 0 ? (
+                  {pagedMovements.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={6}
                         className="py-8 text-center text-muted-foreground"
                       >
-                        No movements recorded yet.
+                        No matching transfer movements found.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    data.recent_movements.map((mov) => (
-                      <TableRow key={mov.id}>
+                    pagedMovements.map((mov) => (
+                      <TableRow key={mov.id} data-testid="movement-row">
                         <TableCell>
                           <Badge
                             variant={
@@ -449,6 +639,61 @@ export const AuditorDashboardPage: React.FC = () => {
                   )}
                 </TableBody>
               </Table>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>
+                  Showing{" "}
+                  <strong className="text-foreground">
+                    {filteredMovements.length === 0
+                      ? 0
+                      : (safeMovementPage - 1) * PAGE_SIZE + 1}
+                    –
+                    {Math.min(
+                      safeMovementPage * PAGE_SIZE,
+                      filteredMovements.length
+                    )}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="text-foreground">
+                    {filteredMovements.length}
+                  </strong>
+                  {movementQuery || movementActionFilter !== "ALL"
+                    ? ` (filtered from ${data.recent_movements.length})`
+                    : ""}
+                </span>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safeMovementPage <= 1}
+                    onClick={() =>
+                      setMovementPage((p) => Math.max(1, p - 1))
+                    }
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Prev</span>
+                  </Button>
+                  <span className="px-2 tabular-nums">
+                    Page {safeMovementPage} / {movementTotalPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={safeMovementPage >= movementTotalPages}
+                    onClick={() =>
+                      setMovementPage((p) =>
+                        Math.min(movementTotalPages, p + 1)
+                      )
+                    }
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
