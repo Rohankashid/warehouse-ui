@@ -30,6 +30,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  isStrongPassword,
+  PasswordChecklist,
+} from "@/components/ui/password-checklist";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Select } from "@/components/ui/select";
 import {
@@ -93,8 +97,18 @@ export const UsersAdminPage: React.FC = () => {
     void loadUsers();
   }, []);
 
+  const createPasswordValid = isStrongPassword(newPassword);
+  const resetPasswordValid = isStrongPassword(resetPasswordValue);
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!createPasswordValid) {
+      setBanner({
+        type: "error",
+        message: "Password does not meet all security requirements.",
+      });
+      return;
+    }
     setBanner(null);
     setCreating(true);
     try {
@@ -145,6 +159,13 @@ export const UsersAdminPage: React.FC = () => {
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetTarget) return;
+    if (!resetPasswordValid) {
+      setBanner({
+        type: "error",
+        message: "Password does not meet all security requirements.",
+      });
+      return;
+    }
     setBanner(null);
     setSavingReset(true);
     try {
@@ -258,7 +279,7 @@ export const UsersAdminPage: React.FC = () => {
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 8 characters"
+                placeholder="Strong password"
               />
             </div>
 
@@ -278,12 +299,14 @@ export const UsersAdminPage: React.FC = () => {
 
             <Button
               type="submit"
-              disabled={creating}
+              disabled={creating || !newUsername.trim() || !createPasswordValid}
               data-testid="create-user-submit"
             >
               {creating ? "Creating..." : "Create User"}
             </Button>
           </form>
+
+          <PasswordChecklist password={newPassword} className="mt-4" />
         </CardContent>
       </Card>
 
@@ -491,9 +514,11 @@ export const UsersAdminPage: React.FC = () => {
                 required
                 value={resetPasswordValue}
                 onChange={(e) => setResetPasswordValue(e.target.value)}
-                placeholder="Enter new password (min 8 chars)"
+                placeholder="Enter strong password"
               />
             </div>
+
+            <PasswordChecklist password={resetPasswordValue} />
 
             <DialogFooter>
               <Button
@@ -508,7 +533,7 @@ export const UsersAdminPage: React.FC = () => {
               </Button>
               <Button
                 type="submit"
-                disabled={savingReset}
+                disabled={savingReset || !resetPasswordValid}
                 data-testid="confirm-reset-password"
               >
                 {savingReset ? "Saving..." : "Save Password"}

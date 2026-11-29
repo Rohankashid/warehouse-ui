@@ -331,7 +331,18 @@ test.describe("Warehouse Management System E2E", () => {
 
     const tempUser = `e2e_user_${Date.now()}`;
     await page.getByLabel("Username").fill(tempUser);
+
+    // Weak password keeps requirements unticked and submit disabled
+    await page.getByLabel("Initial Password").fill("weak");
+    await expect(page.getByTestId("pw-rule-length").first()).toHaveAttribute("data-met", "false");
+    await expect(page.getByTestId("create-user-submit")).toBeDisabled();
+
+    // Strong password ticks all 5 requirements and enables submit
     await page.getByLabel("Initial Password").fill("InitialPass123!");
+    await expect(page.getByTestId("pw-rule-length").first()).toHaveAttribute("data-met", "true");
+    await expect(page.getByTestId("pw-rule-special").first()).toHaveAttribute("data-met", "true");
+    await expect(page.getByTestId("create-user-submit")).toBeEnabled();
+
     await page.getByLabel("Role", { exact: true }).selectOption("TECHNICIAN");
     await page.getByTestId("create-user-submit").click();
     await expect(page.getByTestId("users-banner")).toContainText(tempUser);
