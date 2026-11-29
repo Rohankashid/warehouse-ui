@@ -351,8 +351,14 @@ test.describe("Warehouse Management System E2E", () => {
     await page.getByTestId("confirm-reset-password").click();
     await expect(page.getByTestId("users-banner")).toContainText("Password reset");
 
-    // Remove user access so database stays clean
+    // Clicking Remove opens confirmation dialog; Cancel keeps user, Confirm removes user
     await page.getByTestId(`delete-user-${tempUser}`).click();
+    await expect(page.getByText("Remove user access?")).toBeVisible();
+    await page.getByTestId("cancel-delete-user").click();
+    await expect(page.getByTestId(`user-row-${tempUser}`)).toBeVisible();
+
+    await page.getByTestId(`delete-user-${tempUser}`).click();
+    await page.getByTestId("confirm-delete-user").click();
     await expect(page.getByTestId(`user-row-${tempUser}`)).toHaveCount(0);
   });
 });

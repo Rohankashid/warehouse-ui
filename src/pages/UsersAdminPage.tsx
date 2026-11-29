@@ -61,6 +61,8 @@ export const UsersAdminPage: React.FC = () => {
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [savingReset, setSavingReset] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<UserProfile | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [userQuery, setUserQuery] = useState("");
 
   const filteredUsers = useMemo(() => {
@@ -166,22 +168,30 @@ export const UsersAdminPage: React.FC = () => {
     }
   };
 
-  const handleDeleteUser = async (target: UserProfile) => {
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTarget) return;
     setBanner(null);
+    setDeleting(true);
     try {
-      await api.deleteUser(target.id);
-      setUsers((prev) => prev.filter((u) => u.id !== target.id));
-      const msg = `Removed access for '${target.username}'.`;
+      await api.deleteUser(deleteTarget.id);
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
+      const msg = `Removed access for '${deleteTarget.username}'.`;
       setBanner({
         type: "success",
         message: msg,
       });
       toast.success(msg);
+      setDeleteTarget(null);
     } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.message : "Failed to remove user.";
       setBanner({
         type: "error",
-        message: err instanceof ApiError ? err.message : "Failed to remove user.",
+        message: msg,
       });
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -312,21 +322,24 @@ export const UsersAdminPage: React.FC = () => {
               Loading users...
             </p>
           ) : (
-            <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+            <Table
+              className="min-w-[560px] table-fixed"
+              containerClassName="h-[340px] overflow-y-auto [scrollbar-gutter:stable] rounded-md border"
+            >
               <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead>Username</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="w-[200px]">Username</TableHead>
+                  <TableHead className="w-[150px]">Role</TableHead>
+                  <TableHead className="w-[100px]">Status</TableHead>
+                  <TableHead className="w-[220px] text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredUsers.length === 0 ? (
-                  <TableRow>
+                  <TableRow className="hover:bg-transparent">
                     <TableCell
                       colSpan={4}
-                      className="py-8 text-center text-muted-foreground"
+                      className="h-[280px] text-center text-muted-foreground"
                     >
                       No matching accounts found.
                     </TableCell>
@@ -385,7 +398,7 @@ export const UsersAdminPage: React.FC = () => {
                             variant="destructive"
                             size="sm"
                             disabled={isSelf}
-                            onClick={() => void handleDeleteUser(u)}
+                            onClick={() => setDeleteTarget(u)}
                             data-testid={`delete-user-${u.username}`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -401,6 +414,51 @@ export const UsersAdminPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Remove User Confirmation Dialog */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setDeleteTarget(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Remove user access?</DialogTitle>
+            <DialogDescription>
+              This will permanently revoke access and delete{" "}
+              <strong className="text-foreground">
+                {deleteTarget?.username}
+              </strong>{" "}
+              ({deleteTarget?.role}). Existing movement audit logs will retain
+              their username.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setDeleteTarget(null)}
+              data-testid="cancel-delete-user"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void handleConfirmDeleteUser()}
+              data-testid="confirm-delete-user"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>{deleting ? "Removing..." : "Remove User"}</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reset Password Dialog */}
       <Dialog

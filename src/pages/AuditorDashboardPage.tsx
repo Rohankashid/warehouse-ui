@@ -413,23 +413,26 @@ export const AuditorDashboardPage: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+              <Table
+                className="min-w-[680px] table-fixed"
+                containerClassName="h-[380px] overflow-y-auto [scrollbar-gutter:stable] rounded-md border"
+              >
                 <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Slot</TableHead>
-                    <TableHead>Pallet #</TableHead>
-                    <TableHead>Item / Product</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Barcode</TableHead>
-                    <TableHead>Loaded By</TableHead>
+                    <TableHead className="w-[84px]">Slot</TableHead>
+                    <TableHead className="w-[140px]">Pallet #</TableHead>
+                    <TableHead className="w-[220px]">Item / Product</TableHead>
+                    <TableHead className="w-[72px]">Qty</TableHead>
+                    <TableHead className="w-[150px]">Barcode</TableHead>
+                    <TableHead className="w-[140px]">Loaded By</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pagedPallets.length === 0 ? (
-                    <TableRow>
+                    <TableRow className="hover:bg-transparent">
                       <TableCell
                         colSpan={6}
-                        className="py-8 text-center text-muted-foreground"
+                        className="h-[320px] text-center text-muted-foreground"
                       >
                         No matching pallets in storage.
                       </TableCell>
@@ -442,17 +445,19 @@ export const AuditorDashboardPage: React.FC = () => {
                             {pallet.location_code}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-mono font-medium">
+                        <TableCell className="font-mono font-medium truncate">
                           {pallet.pallet_number}
                         </TableCell>
-                        <TableCell>{pallet.item_name}</TableCell>
+                        <TableCell className="truncate" title={pallet.item_name}>
+                          {pallet.item_name}
+                        </TableCell>
                         <TableCell className="font-semibold tabular-nums">
                           {pallet.quantity}
                         </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
+                        <TableCell className="font-mono text-xs text-muted-foreground truncate">
                           {pallet.barcode}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="text-muted-foreground truncate">
                           {pallet.loaded_by_username || "—"}
                         </TableCell>
                       </TableRow>
@@ -582,23 +587,26 @@ export const AuditorDashboardPage: React.FC = () => {
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Table containerClassName="max-h-[380px] overflow-y-auto rounded-md border">
+              <Table
+                className="min-w-[720px] table-fixed"
+                containerClassName="h-[380px] overflow-y-auto [scrollbar-gutter:stable] rounded-md border"
+              >
                 <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
                   <TableRow className="hover:bg-transparent">
-                    <TableHead>Action</TableHead>
-                    <TableHead>Pallet #</TableHead>
-                    <TableHead>Item</TableHead>
-                    <TableHead>Route</TableHead>
-                    <TableHead>Operator</TableHead>
-                    <TableHead>Timestamp</TableHead>
+                    <TableHead className="w-[100px]">Action</TableHead>
+                    <TableHead className="w-[140px]">Pallet #</TableHead>
+                    <TableHead className="w-[210px]">Item</TableHead>
+                    <TableHead className="w-[100px]">Route</TableHead>
+                    <TableHead className="w-[130px]">Operator</TableHead>
+                    <TableHead className="w-[170px]">Timestamp</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {pagedMovements.length === 0 ? (
-                    <TableRow>
+                    <TableRow className="hover:bg-transparent">
                       <TableCell
                         colSpan={6}
-                        className="py-8 text-center text-muted-foreground"
+                        className="h-[320px] text-center text-muted-foreground"
                       >
                         No matching transfer movements found.
                       </TableCell>
@@ -621,17 +629,19 @@ export const AuditorDashboardPage: React.FC = () => {
                             {mov.action}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-mono font-medium">
+                        <TableCell className="font-mono font-medium truncate">
                           {mov.pallet_number}
                         </TableCell>
-                        <TableCell>{mov.item_name}</TableCell>
+                        <TableCell className="truncate" title={mov.item_name}>
+                          {mov.item_name}
+                        </TableCell>
                         <TableCell className="font-mono text-xs">
                           {mov.from_location} → {mov.to_location}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell className="text-muted-foreground truncate">
                           {mov.performed_by_username || "—"}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground tabular-nums">
+                        <TableCell className="text-xs text-muted-foreground tabular-nums truncate">
                           {new Date(mov.timestamp).toLocaleString()}
                         </TableCell>
                       </TableRow>
