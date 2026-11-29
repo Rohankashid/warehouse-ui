@@ -6,16 +6,20 @@ import {
   Grid2x2,
   LogOut,
   Menu,
-  ShieldCheck,
   Users,
+  Warehouse,
   X,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { useAuth } from "@/context/AuthContext";
+import { cn } from "@/lib/utils";
 
-const ROLE_STYLES: Record<string, string> = {
-  ADMIN: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  AUDITOR: "bg-amber-100 text-amber-800 border-amber-200",
-  TECHNICIAN: "bg-emerald-100 text-emerald-800 border-emerald-200",
+const ROLE_VARIANT: Record<string, "info" | "warning" | "success" | "secondary"> = {
+  ADMIN: "info",
+  AUDITOR: "warning",
+  TECHNICIAN: "success",
 };
 
 export const Layout: React.FC = () => {
@@ -51,117 +55,135 @@ export const Layout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div className="min-h-screen flex flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white font-bold">
-                GF
-              </div>
-              <div>
-                <div className="text-sm font-semibold tracking-tight text-slate-900">
-                  GridFlow WMS
+          <div className="flex h-15 items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                  <Warehouse className="h-4 w-4" />
                 </div>
-                <div className="text-xs text-slate-500 hidden sm:block">
-                  5×5 Automated Pallet Storage
+                <div className="leading-tight">
+                  <div className="text-sm font-semibold tracking-tight">
+                    GridFlow WMS
+                  </div>
+                  <div className="text-[11px] text-muted-foreground hidden sm:block">
+                    5×5 Automated Storage
+                  </div>
                 </div>
               </div>
+
+              <Separator orientation="vertical" className="hidden md:block h-6" />
+
+              <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+                {navItems.map(({ to, label, icon: Icon }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    className={({ isActive }) =>
+                      cn(
+                        "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                      )
+                    }
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+              </nav>
             </div>
 
-            <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+            <div className="flex items-center gap-2.5">
+              <div className="hidden sm:flex items-center gap-2 rounded-lg border bg-muted/40 px-2.5 py-1">
+                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold uppercase text-primary">
+                  {user.username.slice(0, 2)}
+                </div>
+                <span
+                  className="text-sm font-medium"
+                  data-testid="current-username"
+                >
+                  {user.username}
+                </span>
+                <Badge
+                  variant={ROLE_VARIANT[user.role] ?? "secondary"}
+                  data-testid="current-role"
+                >
+                  {user.role}
+                </Badge>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                className="hidden md:inline-flex"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign out</span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Toggle navigation menu"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="md:hidden"
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <Menu className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t bg-card px-4 py-3 space-y-2">
+            <div className="flex items-center justify-between pb-2">
+              <span className="text-sm font-medium">{user.username}</span>
+              <Badge variant={ROLE_VARIANT[user.role] ?? "secondary"}>
+                {user.role}
+              </Badge>
+            </div>
+            <Separator />
+            <div className="space-y-1 pt-1">
               {navItems.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
+                  onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    cn(
+                      "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-slate-900 text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    )
                   }
                 >
                   <Icon className="h-4 w-4" />
                   <span>{label}</span>
                 </NavLink>
               ))}
-            </nav>
-
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
-                <ShieldCheck className="h-4 w-4 text-slate-500" />
-                <span className="text-sm font-medium text-slate-800" data-testid="current-username">
-                  {user.username}
-                </span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                    ROLE_STYLES[user.role] ?? "bg-slate-100 text-slate-700"
-                  }`}
-                  data-testid="current-role"
-                >
-                  {user.role}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign out</span>
-              </button>
-
-              <button
-                type="button"
-                aria-label="Toggle navigation menu"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="md:hidden inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100"
-              >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
             </div>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <span className="text-sm font-medium text-slate-800">{user.username}</span>
-              <span
-                className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
-                  ROLE_STYLES[user.role] ?? "bg-slate-100 text-slate-700"
-                }`}
-              >
-                {user.role}
-              </span>
-            </div>
-            {navItems.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${
-                    isActive
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleLogout}
-              className="w-full flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="w-full justify-start"
             >
               <LogOut className="h-4 w-4" />
               <span>Sign out</span>
-            </button>
+            </Button>
           </div>
         )}
       </header>

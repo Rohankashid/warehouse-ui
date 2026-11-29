@@ -1,8 +1,44 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, KeyRound, Trash2, UserPlus, Users } from "lucide-react";
-import { api, ApiError } from "../api/client";
-import { useAuth } from "../context/AuthContext";
-import type { UserProfile, UserRole } from "../types";
+import {
+  AlertCircle,
+  CheckCircle2,
+  KeyRound,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { api, ApiError } from "@/api/client";
+import { useAuth } from "@/context/AuthContext";
+import type { UserProfile, UserRole } from "@/types";
 
 export const UsersAdminPage: React.FC = () => {
   const { user: currentUser } = useAuth();
@@ -13,13 +49,11 @@ export const UsersAdminPage: React.FC = () => {
     message: string;
   } | null>(null);
 
-  // Create form state
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newRole, setNewRole] = useState<UserRole>("TECHNICIAN");
   const [creating, setCreating] = useState(false);
 
-  // Password reset inline state
   const [resetTarget, setResetTarget] = useState<UserProfile | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [savingReset, setSavingReset] = useState(false);
@@ -103,7 +137,8 @@ export const UsersAdminPage: React.FC = () => {
     } catch (err) {
       setBanner({
         type: "error",
-        message: err instanceof ApiError ? err.message : "Failed to reset password.",
+        message:
+          err instanceof ApiError ? err.message : "Failed to reset password.",
       });
     } finally {
       setSavingReset(false);
@@ -130,129 +165,216 @@ export const UsersAdminPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          User Management
-        </h1>
-        <p className="text-sm text-slate-500">
-          Create accounts, assign Auditor or Technician roles, reset passwords, and remove user access.
+        <h1 className="text-2xl font-bold tracking-tight">User Management</h1>
+        <p className="text-sm text-muted-foreground">
+          Create accounts, assign Auditor or Technician roles, reset passwords,
+          and remove user access.
         </p>
       </div>
 
       {banner && (
-        <div
-          role={banner.type === "error" ? "alert" : "status"}
+        <Alert
+          variant={banner.type === "success" ? "success" : "destructive"}
           data-testid="users-banner"
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm ${
-            banner.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-rose-200 bg-rose-50 text-rose-900"
-          }`}
+          className="items-center"
         >
           {banner.type === "success" ? (
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           ) : (
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
           )}
-          <span>{banner.message}</span>
-        </div>
+          <AlertDescription>{banner.message}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Create User Form */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <UserPlus className="h-5 w-5 text-slate-700" />
-          <h2 className="text-lg font-semibold text-slate-900">Create New User</h2>
-        </div>
-
-        <form
-          onSubmit={handleCreateUser}
-          className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end"
-        >
-          <div>
-            <label
-              htmlFor="create-username"
-              className="block text-sm font-medium text-slate-700 mb-1"
-            >
-              Username
-            </label>
-            <input
-              id="create-username"
-              name="username"
-              type="text"
-              required
-              value={newUsername}
-              onChange={(e) => setNewUsername(e.target.value)}
-              placeholder="e.g. ops_tech_2"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="create-password"
-              className="block text-sm font-medium text-slate-700 mb-1"
-            >
-              Initial Password
-            </label>
-            <input
-              id="create-password"
-              name="password"
-              type="password"
-              minLength={8}
-              required
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Min 8 characters"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="create-role"
-              className="block text-sm font-medium text-slate-700 mb-1"
-            >
-              Role
-            </label>
-            <select
-              id="create-role"
-              name="role"
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value as UserRole)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            >
-              <option value="TECHNICIAN">Technician</option>
-              <option value="AUDITOR">Auditor</option>
-              <option value="ADMIN">Admin</option>
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            disabled={creating}
-            data-testid="create-user-submit"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            {creating ? "Creating..." : "Create User"}
-          </button>
-        </form>
-      </section>
-
-      {/* Password Reset Box */}
-      {resetTarget && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+      {/* Create User Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <UserPlus className="h-4 w-4 text-muted-foreground" />
+            <span>Create New User</span>
+          </CardTitle>
+          <CardDescription>
+            Provision a new operator or auditor account with an initial password
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <form
-            onSubmit={handleResetPassword}
-            className="flex flex-col sm:flex-row sm:items-end gap-3"
+            onSubmit={handleCreateUser}
+            className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end"
           >
-            <div className="flex-1">
-              <label
-                htmlFor="reset-password-input"
-                className="block text-sm font-medium text-amber-950 mb-1"
+            <div className="space-y-1.5">
+              <Label htmlFor="create-username">Username</Label>
+              <Input
+                id="create-username"
+                name="username"
+                type="text"
+                required
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                placeholder="e.g. ops_tech_2"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="create-password">Initial Password</Label>
+              <Input
+                id="create-password"
+                name="password"
+                type="password"
+                minLength={8}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 8 characters"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="create-role">Role</Label>
+              <Select
+                id="create-role"
+                name="role"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as UserRole)}
               >
-                Set New Password for <strong>{resetTarget.username}</strong>
-              </label>
-              <input
+                <option value="TECHNICIAN">Technician</option>
+                <option value="AUDITOR">Auditor</option>
+                <option value="ADMIN">Admin</option>
+              </Select>
+            </div>
+
+            <Button
+              type="submit"
+              disabled={creating}
+              data-testid="create-user-submit"
+            >
+              {creating ? "Creating..." : "Create User"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Accounts Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            <span>Accounts ({users.length})</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <p className="text-sm text-muted-foreground py-4">
+              Loading users...
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Username</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {users.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  return (
+                    <TableRow key={u.id} data-testid={`user-row-${u.username}`}>
+                      <TableCell className="font-medium">
+                        {u.username}
+                        {isSelf && (
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            (you)
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="w-40">
+                        <Select
+                          aria-label={`Role for ${u.username}`}
+                          value={u.role}
+                          disabled={isSelf}
+                          onChange={(e) =>
+                            void handleRoleChange(u, e.target.value as UserRole)
+                          }
+                          className="h-8 text-xs font-medium"
+                        >
+                          <option value="ADMIN">ADMIN</option>
+                          <option value="AUDITOR">AUDITOR</option>
+                          <option value="TECHNICIAN">TECHNICIAN</option>
+                        </Select>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={u.is_active ? "success" : "secondary"}>
+                          {u.is_active ? "Active" : "Disabled"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setResetTarget(u);
+                              setResetPasswordValue("");
+                            }}
+                            data-testid={`reset-password-${u.username}`}
+                          >
+                            <KeyRound className="h-3.5 w-3.5" />
+                            <span>Reset Password</span>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            disabled={isSelf}
+                            onClick={() => void handleDeleteUser(u)}
+                            data-testid={`delete-user-${u.username}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Remove</span>
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Reset Password Dialog */}
+      <Dialog
+        open={Boolean(resetTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setResetTarget(null);
+            setResetPasswordValue("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Set a new password for{" "}
+              <strong className="text-foreground">{resetTarget?.username}</strong>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="reset-password-input">
+                Set New Password for{" "}
+                <strong>{resetTarget?.username}</strong>
+              </Label>
+              <Input
                 id="reset-password-input"
                 type="password"
                 minLength={8}
@@ -260,131 +382,31 @@ export const UsersAdminPage: React.FC = () => {
                 value={resetPasswordValue}
                 onChange={(e) => setResetPasswordValue(e.target.value)}
                 placeholder="Enter new password (min 8 chars)"
-                className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
               />
             </div>
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={savingReset}
-                data-testid="confirm-reset-password"
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-              >
-                {savingReset ? "Saving..." : "Save Password"}
-              </button>
-              <button
+
+            <DialogFooter>
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => {
                   setResetTarget(null);
                   setResetPasswordValue("");
                 }}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700"
               >
                 Cancel
-              </button>
-            </div>
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingReset}
+                data-testid="confirm-reset-password"
+              >
+                {savingReset ? "Saving..." : "Save Password"}
+              </Button>
+            </DialogFooter>
           </form>
-        </section>
-      )}
-
-      {/* Existing Users Table */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-2 mb-4">
-          <Users className="h-5 w-5 text-slate-700" />
-          <h2 className="text-lg font-semibold text-slate-900">
-            Accounts ({users.length})
-          </h2>
-        </div>
-
-        {loading ? (
-          <p className="text-sm text-slate-500">Loading users...</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                  <th className="py-2 pr-3">Username</th>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((u) => {
-                  const isSelf = u.id === currentUser?.id;
-                  return (
-                    <tr
-                      key={u.id}
-                      data-testid={`user-row-${u.username}`}
-                      className="hover:bg-slate-50"
-                    >
-                      <td className="py-3 pr-3 font-medium text-slate-900">
-                        {u.username}
-                        {isSelf && (
-                          <span className="ml-2 text-xs text-slate-400">(you)</span>
-                        )}
-                      </td>
-                      <td className="py-3 pr-3">
-                        <select
-                          aria-label={`Role for ${u.username}`}
-                          value={u.role}
-                          disabled={isSelf}
-                          onChange={(e) =>
-                            void handleRoleChange(u, e.target.value as UserRole)
-                          }
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold disabled:opacity-60"
-                        >
-                          <option value="ADMIN">ADMIN</option>
-                          <option value="AUDITOR">AUDITOR</option>
-                          <option value="TECHNICIAN">TECHNICIAN</option>
-                        </select>
-                      </td>
-                      <td className="py-3 pr-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            u.is_active
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-200 text-slate-600"
-                          }`}
-                        >
-                          {u.is_active ? "Active" : "Disabled"}
-                        </span>
-                      </td>
-                      <td className="py-3 text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setResetTarget(u);
-                              setResetPasswordValue("");
-                            }}
-                            data-testid={`reset-password-${u.username}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            <span>Reset Password</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            onClick={() => void handleDeleteUser(u)}
-                            data-testid={`delete-user-${u.username}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Remove</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

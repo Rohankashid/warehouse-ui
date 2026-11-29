@@ -1,7 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, ArrowRight, PackagePlus, X } from "lucide-react";
-import { api, ApiError } from "../api/client";
-import type { OperationResponse, StorageLocationCell } from "../types";
+import { AlertCircle, ArrowRight, PackagePlus } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { api, ApiError } from "@/api/client";
+import type { OperationResponse, StorageLocationCell } from "@/types";
 
 interface LoadPalletModalProps {
   isOpen: boolean;
@@ -45,8 +58,6 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
       setDestination(freeSlots[0]?.code ?? "");
     }
   }, [isOpen, initialDestination]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,65 +108,45 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="load-pallet-title"
-    >
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl border border-slate-200 overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent aria-labelledby="load-pallet-title">
+        <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-              <PackagePlus className="h-5 w-5" />
+              <PackagePlus className="h-4 w-4" />
             </div>
             <div>
-              <h2 id="load-pallet-title" className="text-lg font-semibold text-slate-900">
-                Load Pallet
-              </h2>
-              <p className="text-xs text-slate-500 flex items-center gap-1">
+              <DialogTitle id="load-pallet-title">Load Pallet</DialogTitle>
+              <DialogDescription className="flex items-center gap-1 mt-1">
                 <span>Palletize at A1</span>
                 <ArrowRight className="h-3 w-3" />
                 <span>Shuttle transfer to storage</span>
-              </p>
+              </DialogDescription>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close load dialog"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+        </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-            >
+            <Alert variant="destructive">
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
-            </div>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
           )}
 
           {freeSlots.length === 0 && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-              Warehouse is at full capacity (24/24 storage locations occupied). Unload a pallet first.
-            </div>
+            <Alert variant="warning">
+              <AlertDescription>
+                Warehouse is at full capacity (24/24 storage locations occupied).
+                Unload a pallet first.
+              </AlertDescription>
+            </Alert>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="load-pallet-number"
-                className="block text-sm font-medium text-slate-700 mb-1"
-              >
-                Pallet Number
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="load-pallet-number">Pallet Number</Label>
+              <Input
                 id="load-pallet-number"
                 name="pallet_number"
                 type="text"
@@ -163,18 +154,12 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 placeholder="e.g. PLT-2045"
                 value={palletNumber}
                 onChange={(e) => setPalletNumber(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="load-barcode"
-                className="block text-sm font-medium text-slate-700 mb-1"
-              >
-                Barcode
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="load-barcode">Barcode</Label>
+              <Input
                 id="load-barcode"
                 name="barcode"
                 type="text"
@@ -182,19 +167,13 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 placeholder="e.g. 890100200301"
                 value={barcode}
                 onChange={(e) => setBarcode(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="load-item-name"
-              className="block text-sm font-medium text-slate-700 mb-1"
-            >
-              Item / Product Name
-            </label>
-            <input
+          <div className="space-y-1.5">
+            <Label htmlFor="load-item-name">Item / Product Name</Label>
+            <Input
               id="load-item-name"
               name="item_name"
               type="text"
@@ -202,19 +181,13 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
               placeholder="e.g. Precision Stepper Motor"
               value={itemName}
               onChange={(e) => setItemName(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="load-quantity"
-                className="block text-sm font-medium text-slate-700 mb-1"
-              >
-                Quantity
-              </label>
-              <input
+            <div className="space-y-1.5">
+              <Label htmlFor="load-quantity">Quantity</Label>
+              <Input
                 id="load-quantity"
                 name="quantity"
                 type="number"
@@ -223,24 +196,17 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="load-destination"
-                className="block text-sm font-medium text-slate-700 mb-1"
-              >
-                Destination Location
-              </label>
-              <select
+            <div className="space-y-1.5">
+              <Label htmlFor="load-destination">Destination Location</Label>
+              <Select
                 id="load-destination"
                 name="destination"
                 required
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
               >
                 <option value="" disabled>
                   Select storage slot...
@@ -251,31 +217,29 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                     value={slot.code}
                     disabled={slot.state !== "FREE"}
                   >
-                    {slot.code} — {slot.state === "FREE" ? "Free" : `Occupied (${slot.pallet?.pallet_number})`}
+                    {slot.code} —{" "}
+                    {slot.state === "FREE"
+                      ? "Free"
+                      : `Occupied (${slot.pallet?.pallet_number})`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
+          <DialogFooter className="pt-2">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={submitting || freeSlots.length === 0}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {submitting ? "Transferring..." : "Submit Load"}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

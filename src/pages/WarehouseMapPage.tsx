@@ -8,16 +8,29 @@ import {
   PackagePlus,
   RefreshCw,
 } from "lucide-react";
-import { api, ApiError } from "../api/client";
-import { LoadPalletModal } from "../components/LoadPalletModal";
-import { useAuth } from "../context/AuthContext";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { api, ApiError } from "@/api/client";
+import { LoadPalletModal } from "@/components/LoadPalletModal";
+import { useAuth } from "@/context/AuthContext";
+import { cn } from "@/lib/utils";
 import type {
   OperationResponse,
   StorageLocationCell,
   WarehouseMapResponse,
-} from "../types";
+} from "@/types";
 
 const POLL_INTERVAL_MS = 2500;
+type GridFilter = "ALL" | "FREE" | "OCCUPIED";
 
 export const WarehouseMapPage: React.FC = () => {
   const { user } = useAuth();
@@ -25,6 +38,7 @@ export const WarehouseMapPage: React.FC = () => {
 
   const [mapData, setMapData] = useState<WarehouseMapResponse | null>(null);
   const [selectedCode, setSelectedCode] = useState<string>("A1");
+  const [filter, setFilter] = useState<GridFilter>("ALL");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
@@ -127,383 +141,443 @@ export const WarehouseMapPage: React.FC = () => {
 
   if (loading && !mapData) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        Loading warehouse floor map...
-      </div>
+      <Card>
+        <CardContent className="p-8 text-center text-sm text-muted-foreground">
+          Loading warehouse floor map...
+        </CardContent>
+      </Card>
     );
   }
 
   if (error && !mapData) {
     return (
-      <div
-        role="alert"
-        className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
-      >
-        <AlertCircle className="h-4 w-4 shrink-0" />
-        <span>{error}</span>
-      </div>
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
     );
   }
 
   if (!mapData) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight">
             Warehouse Floor Map
           </h1>
-          <p className="text-sm text-slate-500">
-            5×5 automated storage grid ·{" "}
-            <span data-testid="map-summary-counts" className="font-medium text-slate-700">
+          <p className="text-sm text-muted-foreground">
+            5×5 automated grid ·{" "}
+            <span
+              data-testid="map-summary-counts"
+              className="font-medium text-foreground tabular-nums"
+            >
               {mapData.occupied_count} occupied / {mapData.free_count} free
             </span>{" "}
-            (24 storage locations + A1 transfer point)
+            (24 storage slots + A1 transfer dock)
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => void fetchMap(false)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
-          </button>
+          </Button>
 
           {canOperate && (
-            <button
+            <Button
               type="button"
+              size="sm"
               onClick={() => openLoadModal()}
               data-testid="open-load-button"
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 transition-colors"
             >
               <PackagePlus className="h-4 w-4" />
               <span>Load Pallet</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
+      {/* Operation Banner */}
       {banner && (
-        <div
-          role={banner.type === "error" ? "alert" : "status"}
+        <Alert
+          variant={banner.type === "success" ? "success" : "destructive"}
           data-testid="operation-banner"
-          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
-            banner.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-rose-200 bg-rose-50 text-rose-900"
-          }`}
+          className="items-center justify-between"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {banner.type === "success" ? (
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             ) : (
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             )}
-            <span>{banner.message}</span>
+            <AlertDescription>{banner.message}</AlertDescription>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setBanner(null)}
-            className="text-xs font-medium underline opacity-75 hover:opacity-100"
+            className="h-7 px-2 text-xs"
           >
             Dismiss
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
-      {/* Legend */}
-      <div
-        aria-label="Warehouse map legend"
-        className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs sm:text-sm"
-      >
-        <span className="font-semibold text-slate-700">Legend:</span>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded border-2 border-dashed border-sky-500 bg-sky-50 text-sky-700">
-            <ArrowLeftRight className="h-3.5 w-3.5" />
-          </span>
-          <span className="text-slate-700">
-            <strong>A1 Transfer Point</strong> (Entry / Exit)
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded border border-emerald-400 bg-emerald-100 text-emerald-800">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-          </span>
-          <span className="text-slate-700">
-            <strong>FREE</strong> Storage (Green)
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded border border-rose-400 bg-rose-100 text-rose-800">
-            <Package className="h-3.5 w-3.5" />
-          </span>
-          <span className="text-slate-700">
-            <strong>OCCUPIED</strong> Storage (Red)
-          </span>
-        </div>
-        <span className="ml-auto text-xs text-slate-400">
-          Auto-syncs every 2.5s · Updated{" "}
-          {new Date(mapData.updated_at).toLocaleTimeString()}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* 5x5 Warehouse Floor Grid */}
-        <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm overflow-x-auto">
-          <div className="min-w-[320px]">
-            {/* Column Headers A-E */}
-            <div className="grid grid-cols-[28px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 mb-2">
-              <div />
-              {mapData.columns.map((col) => (
-                <div
-                  key={col}
-                  className="text-center text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider"
-                >
-                  {col}
-                </div>
-              ))}
-            </div>
-
-            {/* Rows 1-5 */}
-            <div className="space-y-1.5 sm:space-y-2.5">
-              {mapData.rows.map((row) => (
-                <div
-                  key={row}
-                  className="grid grid-cols-[28px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 items-stretch"
-                >
-                  <div className="flex items-center justify-center text-xs sm:text-sm font-bold text-slate-500">
-                    {row}
-                  </div>
-
-                  {mapData.columns.map((col) => {
-                    const code = `${col}${row}`;
-                    const cell = locationByCode.get(code);
-                    if (!cell) return <div key={code} />;
-
-                    const isSelected = selectedLocation?.code === cell.code;
-
-                    let cardStyle =
-                      "border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100";
-                    let badgeText = "FREE";
-                    let Icon = CheckCircle2;
-
-                    if (cell.state === "TRANSFER") {
-                      cardStyle =
-                        "border-2 border-dashed border-sky-500 bg-sky-50 text-sky-950 hover:bg-sky-100";
-                      badgeText = "TRANSFER";
-                      Icon = ArrowLeftRight;
-                    } else if (cell.state === "OCCUPIED") {
-                      cardStyle =
-                        "border-rose-300 bg-rose-50 text-rose-950 hover:bg-rose-100";
-                      badgeText = "OCCUPIED";
-                      Icon = Package;
-                    }
-
-                    return (
-                      <button
-                        key={cell.code}
-                        type="button"
-                        data-testid={`cell-${cell.code}`}
-                        data-state={cell.state}
-                        aria-label={`Location ${cell.code}, ${badgeText}${
-                          cell.pallet ? `, pallet ${cell.pallet.pallet_number}` : ""
-                        }`}
-                        onClick={() => setSelectedCode(cell.code)}
-                        className={`relative flex flex-col justify-between rounded-xl border p-2 sm:p-3 text-left transition-all min-h-[74px] sm:min-h-[88px] ${cardStyle} ${
-                          isSelected ? "ring-2 ring-slate-900 ring-offset-1" : ""
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1 w-full">
-                          <span className="text-xs sm:text-sm font-bold">
-                            {cell.code}
-                          </span>
-                          <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                        </div>
-
-                        <div className="mt-1">
-                          <div className="text-[10px] sm:text-[11px] font-bold tracking-wide uppercase">
-                            {badgeText}
-                          </div>
-                          {cell.pallet ? (
-                            <div className="truncate text-[10px] sm:text-xs font-medium opacity-90">
-                              {cell.pallet.pallet_number}
-                            </div>
-                          ) : cell.state === "TRANSFER" ? (
-                            <div className="truncate text-[10px] sm:text-xs opacity-75">
-                              In / Out
-                            </div>
-                          ) : (
-                            <div className="truncate text-[10px] sm:text-xs opacity-70">
-                              Available
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+      {/* Legend & Spotlight Filters */}
+      <Card>
+        <CardContent className="p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+          <div
+            aria-label="Warehouse map legend"
+            className="flex flex-wrap items-center gap-3 text-xs sm:text-sm"
+          >
+            <span className="font-semibold text-muted-foreground uppercase tracking-wider text-xs">
+              Legend
+            </span>
+            <Badge variant="info" className="gap-1.5 py-1">
+              <ArrowLeftRight className="h-3 w-3" />
+              <span>A1 Transfer Dock</span>
+            </Badge>
+            <Badge variant="success" className="gap-1.5 py-1">
+              <CheckCircle2 className="h-3 w-3" />
+              <span>FREE (Green)</span>
+            </Badge>
+            <Badge variant="danger" className="gap-1.5 py-1">
+              <Package className="h-3 w-3" />
+              <span>OCCUPIED (Red)</span>
+            </Badge>
           </div>
-        </div>
 
-        {/* Location & Pallet Inspector Panel */}
+          <div className="flex flex-wrap items-center gap-2 ml-auto">
+            <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
+              {(["ALL", "FREE", "OCCUPIED"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setFilter(item)}
+                  className={cn(
+                    "rounded-sm px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    filter === item
+                      ? "bg-background text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {item === "ALL"
+                    ? "All (25)"
+                    : item === "FREE"
+                    ? `Free (${mapData.free_count})`
+                    : `Occupied (${mapData.occupied_count})`}
+                </button>
+              ))}
+            </div>
+            <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-muted-foreground pl-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              Live · {new Date(mapData.updated_at).toLocaleTimeString()}
+            </span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Main Grid + Inspector */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <Card className="lg:col-span-2 overflow-hidden">
+          <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
+            <div>
+              <CardTitle className="text-base">Floor Matrix (A–E × 1–5)</CardTitle>
+              <CardDescription>
+                Select any location to inspect stock or execute shuttle transfers
+              </CardDescription>
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums xl:hidden">
+              {new Date(mapData.updated_at).toLocaleTimeString()}
+            </span>
+          </CardHeader>
+
+          <CardContent className="p-3 sm:p-5 pt-2 overflow-x-auto">
+            <div className="min-w-[320px]">
+              {/* Column Headers */}
+              <div className="grid grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 mb-2">
+                <div />
+                {mapData.columns.map((col) => (
+                  <div
+                    key={col}
+                    className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                  >
+                    {col}
+                  </div>
+                ))}
+              </div>
+
+              {/* Rows 1-5 */}
+              <div className="space-y-1.5 sm:space-y-2.5">
+                {mapData.rows.map((row) => (
+                  <div
+                    key={row}
+                    className="grid grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 items-stretch"
+                  >
+                    <div className="flex items-center justify-center text-xs font-semibold text-muted-foreground">
+                      {row}
+                    </div>
+
+                    {mapData.columns.map((col) => {
+                      const code = `${col}${row}`;
+                      const cell = locationByCode.get(code);
+                      if (!cell) return <div key={code} />;
+
+                      const isSelected = selectedLocation?.code === cell.code;
+                      const dimmed =
+                        filter !== "ALL" && cell.state !== filter;
+
+                      let cardStyle =
+                        "border-emerald-200 bg-emerald-50/70 text-emerald-950 hover:bg-emerald-100/80 hover:border-emerald-300";
+                      let badgeText = "FREE";
+                      let Icon = CheckCircle2;
+
+                      if (cell.state === "TRANSFER") {
+                        cardStyle =
+                          "border-2 border-dashed border-sky-400 bg-sky-50/80 text-sky-950 hover:bg-sky-100/80";
+                        badgeText = "TRANSFER";
+                        Icon = ArrowLeftRight;
+                      } else if (cell.state === "OCCUPIED") {
+                        cardStyle =
+                          "border-rose-200 bg-rose-50/80 text-rose-950 hover:bg-rose-100/80 hover:border-rose-300";
+                        badgeText = "OCCUPIED";
+                        Icon = Package;
+                      }
+
+                      return (
+                        <button
+                          key={cell.code}
+                          type="button"
+                          data-testid={`cell-${cell.code}`}
+                          data-state={cell.state}
+                          aria-label={`Location ${cell.code}, ${badgeText}${
+                            cell.pallet
+                              ? `, pallet ${cell.pallet.pallet_number}`
+                              : ""
+                          }`}
+                          onClick={() => setSelectedCode(cell.code)}
+                          className={cn(
+                            "relative flex flex-col justify-between rounded-xl border p-2 sm:p-3 text-left transition-all min-h-[76px] sm:min-h-[92px] cursor-pointer",
+                            cardStyle,
+                            dimmed && "opacity-40",
+                            isSelected &&
+                              "ring-2 ring-primary ring-offset-2 shadow-sm"
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-1 w-full">
+                            <span className="text-xs sm:text-sm font-bold tracking-tight">
+                              {cell.code}
+                            </span>
+                            <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 opacity-80" />
+                          </div>
+
+                          <div className="mt-1 space-y-0.5">
+                            <div className="text-[10px] font-bold tracking-wider uppercase">
+                              {badgeText}
+                            </div>
+                            {cell.pallet ? (
+                              <div className="truncate font-mono text-[10px] sm:text-[11px] font-medium opacity-90">
+                                {cell.pallet.pallet_number}
+                              </div>
+                            ) : cell.state === "TRANSFER" ? (
+                              <div className="truncate text-[10px] sm:text-[11px] opacity-75">
+                                In / Out Dock
+                              </div>
+                            ) : (
+                              <div className="truncate text-[10px] sm:text-[11px] opacity-70">
+                                Available
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Inspector Panel */}
         <aside
           aria-label="Selected location details"
           data-testid="location-inspector"
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
         >
-          {selectedLocation ? (
-            <>
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                  <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Selected Location
+          <Card>
+            {selectedLocation ? (
+              <>
+                <CardHeader className="flex-row items-start justify-between space-y-0 pb-3">
+                  <div>
+                    <CardDescription className="text-xs uppercase tracking-wider">
+                      Selected Location
+                    </CardDescription>
+                    <CardTitle className="text-2xl font-bold mt-0.5">
+                      {selectedLocation.code}
+                    </CardTitle>
                   </div>
-                  <div className="text-2xl font-bold text-slate-900">
-                    {selectedLocation.code}
-                  </div>
-                </div>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${
-                    selectedLocation.state === "TRANSFER"
-                      ? "bg-sky-100 text-sky-800"
-                      : selectedLocation.state === "OCCUPIED"
-                      ? "bg-rose-100 text-rose-800"
-                      : "bg-emerald-100 text-emerald-800"
-                  }`}
-                >
-                  {selectedLocation.state}
-                </span>
-              </div>
+                  <Badge
+                    variant={
+                      selectedLocation.state === "TRANSFER"
+                        ? "info"
+                        : selectedLocation.state === "OCCUPIED"
+                        ? "danger"
+                        : "success"
+                    }
+                    className="uppercase font-semibold"
+                  >
+                    {selectedLocation.state}
+                  </Badge>
+                </CardHeader>
 
-              {selectedLocation.state === "TRANSFER" && (
-                <div className="space-y-2 text-sm text-slate-600">
-                  <p>
-                    <strong>A1</strong> is the warehouse transfer point where
-                    pallets enter for loading and exit upon unloading.
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Pallets do not remain stored at A1. Use Load to transfer a
-                    pallet from A1 into any free storage slot.
-                  </p>
-                  {canOperate && (
-                    <button
-                      type="button"
-                      onClick={() => openLoadModal()}
-                      className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-                    >
-                      <PackagePlus className="h-4 w-4" />
-                      <span>Load Pallet from A1</span>
-                    </button>
+                <Separator />
+
+                <CardContent className="pt-4">
+                  {selectedLocation.state === "TRANSFER" && (
+                    <div className="space-y-3 text-sm text-muted-foreground">
+                      <p>
+                        <strong className="text-foreground">A1</strong> is the
+                        transient transfer point where pallets enter for loading
+                        and exit upon unloading.
+                      </p>
+                      <p className="text-xs">
+                        Pallets do not remain stored at A1. Use Load to transfer
+                        a pallet from A1 into any free storage slot.
+                      </p>
+                      {canOperate && (
+                        <Button
+                          type="button"
+                          onClick={() => openLoadModal()}
+                          className="w-full mt-2"
+                        >
+                          <PackagePlus className="h-4 w-4" />
+                          <span>Load Pallet from A1</span>
+                        </Button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
 
-              {selectedLocation.state === "FREE" && (
-                <div className="space-y-3 text-sm text-slate-600">
-                  <p>
-                    Storage slot <strong>{selectedLocation.code}</strong> is
-                    currently free and ready to accept one pallet.
-                  </p>
-                  {canOperate && (
-                    <button
-                      type="button"
-                      data-testid="load-selected-slot-btn"
-                      onClick={() => openLoadModal(selectedLocation.code)}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
-                    >
-                      <PackagePlus className="h-4 w-4" />
-                      <span>Load into {selectedLocation.code}</span>
-                    </button>
+                  {selectedLocation.state === "FREE" && (
+                    <div className="space-y-4 text-sm text-muted-foreground">
+                      <p>
+                        Storage slot{" "}
+                        <strong className="text-foreground">
+                          {selectedLocation.code}
+                        </strong>{" "}
+                        is currently free and ready to store one pallet.
+                      </p>
+                      {canOperate && (
+                        <Button
+                          type="button"
+                          data-testid="load-selected-slot-btn"
+                          onClick={() => openLoadModal(selectedLocation.code)}
+                          className="w-full bg-emerald-700 hover:bg-emerald-800 text-white"
+                        >
+                          <PackagePlus className="h-4 w-4" />
+                          <span>Load into {selectedLocation.code}</span>
+                        </Button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
 
-              {selectedLocation.state === "OCCUPIED" &&
-                selectedLocation.pallet && (
-                  <div className="space-y-4">
-                    <dl className="divide-y divide-slate-100 text-sm">
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Pallet Number</dt>
-                        <dd
-                          className="font-semibold text-slate-900"
-                          data-testid="inspector-pallet-number"
-                        >
-                          {selectedLocation.pallet.pallet_number}
-                        </dd>
-                      </div>
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Barcode</dt>
-                        <dd
-                          className="font-mono text-slate-900"
-                          data-testid="inspector-barcode"
-                        >
-                          {selectedLocation.pallet.barcode}
-                        </dd>
-                      </div>
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Item / Product</dt>
-                        <dd
-                          className="font-medium text-slate-900 text-right"
-                          data-testid="inspector-item-name"
-                        >
-                          {selectedLocation.pallet.item_name}
-                        </dd>
-                      </div>
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Quantity</dt>
-                        <dd
-                          className="font-semibold text-slate-900"
-                          data-testid="inspector-quantity"
-                        >
-                          {selectedLocation.pallet.quantity}
-                        </dd>
-                      </div>
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Loaded By</dt>
-                        <dd className="text-slate-700">
-                          {selectedLocation.pallet.loaded_by_username || "—"}
-                        </dd>
-                      </div>
-                      <div className="py-2 flex justify-between gap-2">
-                        <dt className="text-slate-500">Loaded At</dt>
-                        <dd className="text-slate-700 text-right text-xs">
-                          {new Date(
-                            selectedLocation.pallet.loaded_at
-                          ).toLocaleString()}
-                        </dd>
-                      </div>
-                    </dl>
+                  {selectedLocation.state === "OCCUPIED" &&
+                    selectedLocation.pallet && (
+                      <div className="space-y-4">
+                        <dl className="divide-y text-sm">
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">
+                              Pallet Number
+                            </dt>
+                            <dd
+                              className="font-mono font-semibold text-foreground"
+                              data-testid="inspector-pallet-number"
+                            >
+                              {selectedLocation.pallet.pallet_number}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">Barcode</dt>
+                            <dd
+                              className="font-mono text-foreground"
+                              data-testid="inspector-barcode"
+                            >
+                              {selectedLocation.pallet.barcode}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">
+                              Item / Product
+                            </dt>
+                            <dd
+                              className="font-medium text-foreground text-right"
+                              data-testid="inspector-item-name"
+                            >
+                              {selectedLocation.pallet.item_name}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">Quantity</dt>
+                            <dd
+                              className="font-semibold tabular-nums text-foreground"
+                              data-testid="inspector-quantity"
+                            >
+                              {selectedLocation.pallet.quantity}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">Loaded By</dt>
+                            <dd className="text-foreground">
+                              {selectedLocation.pallet.loaded_by_username || "—"}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex justify-between gap-3">
+                            <dt className="text-muted-foreground">Loaded At</dt>
+                            <dd className="text-right text-xs text-muted-foreground tabular-nums">
+                              {new Date(
+                                selectedLocation.pallet.loaded_at
+                              ).toLocaleString()}
+                            </dd>
+                          </div>
+                        </dl>
 
-                    {canOperate && (
-                      <button
-                        type="button"
-                        data-testid="unload-button"
-                        disabled={unloadingCode === selectedLocation.code}
-                        onClick={() => void handleUnload(selectedLocation.code)}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                      >
-                        <PackageMinus className="h-4 w-4" />
-                        <span>
-                          {unloadingCode === selectedLocation.code
-                            ? "Unloading to A1..."
-                            : `Unload ${selectedLocation.code} to A1`}
-                        </span>
-                      </button>
+                        {canOperate && (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            data-testid="unload-button"
+                            disabled={unloadingCode === selectedLocation.code}
+                            onClick={() =>
+                              void handleUnload(selectedLocation.code)
+                            }
+                            className="w-full"
+                          >
+                            <PackageMinus className="h-4 w-4" />
+                            <span>
+                              {unloadingCode === selectedLocation.code
+                                ? "Unloading to A1..."
+                                : `Unload ${selectedLocation.code} to A1`}
+                            </span>
+                          </Button>
+                        )}
+                      </div>
                     )}
-                  </div>
-                )}
-            </>
-          ) : (
-            <p className="text-sm text-slate-500">
-              Select a location on the warehouse grid to inspect details.
-            </p>
-          )}
+                </CardContent>
+              </>
+            ) : (
+              <CardContent className="p-6 text-sm text-muted-foreground">
+                Select a location on the warehouse grid to inspect details.
+              </CardContent>
+            )}
+          </Card>
         </aside>
       </div>
 

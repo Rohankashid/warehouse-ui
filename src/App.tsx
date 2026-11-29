@@ -1,14 +1,15 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
-import { Layout } from "./components/Layout";
-import { AuthProvider, useAuth } from "./context/AuthContext";
-import { AuditorDashboardPage } from "./pages/AuditorDashboardPage";
-import { LoginPage } from "./pages/LoginPage";
-import { ShuttleStatusPage } from "./pages/ShuttleStatusPage";
-import { UsersAdminPage } from "./pages/UsersAdminPage";
-import { WarehouseMapPage } from "./pages/WarehouseMapPage";
-import type { UserRole } from "./types";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Layout } from "@/components/Layout";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { AuditorDashboardPage } from "@/pages/AuditorDashboardPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { ShuttleStatusPage } from "@/pages/ShuttleStatusPage";
+import { UsersAdminPage } from "@/pages/UsersAdminPage";
+import { WarehouseMapPage } from "@/pages/WarehouseMapPage";
+import type { UserRole } from "@/types";
 
 function RequireAuth({
   children,
@@ -21,7 +22,7 @@ function RequireAuth({
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
+      <div className="min-h-screen flex items-center justify-center bg-background text-sm text-muted-foreground">
         Verifying session...
       </div>
     );
@@ -33,15 +34,16 @@ function RequireAuth({
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-900 flex items-start gap-3">
+      <Alert variant="destructive" className="p-6">
         <ShieldAlert className="h-5 w-5 mt-0.5 shrink-0 text-rose-600" />
-        <div>
-          <h2 className="font-semibold">Access Restricted</h2>
+        <AlertDescription>
+          <div className="font-semibold text-base">Access Restricted</div>
           <p className="text-sm mt-1">
-            Your current role ({user.role}) does not have permission to view this page.
+            Your current role ({user.role}) does not have permission to view
+            this page.
           </p>
-        </div>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
