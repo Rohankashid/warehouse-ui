@@ -314,12 +314,28 @@ test.describe("Warehouse Management System E2E", () => {
     await page.getByTestId("sidebar-toggle").click();
     await expect(sidebar).toHaveAttribute("data-collapsed", "false");
 
-    // Mobile viewport usability check on Warehouse Map (including mobile nav drawer)
+    // Mobile viewport strict responsiveness check (zero page horizontal overflow across screens)
+    const assertNoHorizontalOverflow = async () => {
+      const dims = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(dims.scrollWidth).toBeLessThanOrEqual(dims.clientWidth);
+    };
+
     await page.setViewportSize({ width: 375, height: 812 });
+    await assertNoHorizontalOverflow();
+
     await page.getByRole("button", { name: "Toggle navigation menu" }).click();
     await page.getByRole("link", { name: "Warehouse Map" }).click();
     await expect(page.locator('[data-testid^="cell-"]')).toHaveCount(25);
     await expect(page.getByTestId("cell-E5")).toBeVisible();
+    await assertNoHorizontalOverflow();
+
+    await page.getByRole("button", { name: "Toggle navigation menu" }).click();
+    await page.getByRole("link", { name: "Auditor Dashboard" }).click();
+    await expect(page.getByTestId("auditor-7day-chart")).toBeVisible();
+    await assertNoHorizontalOverflow();
   });
 
   test("6. Admin user creation, role assignment, password reset, and removal", async ({
@@ -371,5 +387,13 @@ test.describe("Warehouse Management System E2E", () => {
     await page.getByTestId(`delete-user-${tempUser}`).click();
     await page.getByTestId("confirm-delete-user").click();
     await expect(page.getByTestId(`user-row-${tempUser}`)).toHaveCount(0);
+
+    // Verify User Management page fits cleanly on mobile viewport without horizontal overflow
+    await page.setViewportSize({ width: 375, height: 812 });
+    const dims = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(dims.scrollWidth).toBeLessThanOrEqual(dims.clientWidth);
   });
 });

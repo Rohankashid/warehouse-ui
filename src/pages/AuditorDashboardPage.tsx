@@ -295,16 +295,16 @@ export const AuditorDashboardPage: React.FC = () => {
                   onClick={() => setSelectedDay(day.date)}
                   data-testid={`chart-day-${day.date}`}
                   className={cn(
-                    "group flex flex-col items-center rounded-xl p-1.5 sm:p-2 transition-all cursor-pointer",
+                    "group flex flex-col items-center rounded-xl p-1 sm:p-2 transition-all cursor-pointer min-w-0",
                     isSelected
                       ? "bg-muted ring-1 ring-border shadow-xs"
                       : "hover:bg-muted/50"
                   )}
                 >
-                  <div className="text-[10px] sm:text-xs font-semibold tabular-nums mb-1.5">
+                  <div className="text-[9px] sm:text-xs font-semibold tabular-nums mb-1.5 whitespace-nowrap">
                     {day.occupied_count}/{day.free_count}
                   </div>
-                  <div className="w-full max-w-[44px] h-40 rounded-lg overflow-hidden border bg-background flex flex-col">
+                  <div className="w-full max-w-[44px] h-32 sm:h-40 rounded-lg overflow-hidden border bg-background flex flex-col">
                     <div
                       className="w-full bg-emerald-400/90 transition-all"
                       style={{ height: `${freePct}%` }}
@@ -316,7 +316,7 @@ export const AuditorDashboardPage: React.FC = () => {
                       title={`${day.label}: ${day.occupied_count} occupied`}
                     />
                   </div>
-                  <div className="mt-2 text-[10px] sm:text-xs font-medium text-muted-foreground">
+                  <div className="mt-2 text-[9px] sm:text-xs font-medium text-muted-foreground whitespace-nowrap">
                     {day.label}
                   </div>
                   {day.is_today && (
@@ -361,14 +361,14 @@ export const AuditorDashboardPage: React.FC = () => {
 
       {/* Inspection Tabs: Active Inventory & Transfer Log */}
       <Tabs defaultValue="inventory">
-        <TabsList>
-          <TabsTrigger value="inventory">
-            <PackageCheck className="h-4 w-4" />
-            <span>Current Inventory ({data.active_pallets.length})</span>
+        <TabsList className="w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
+          <TabsTrigger value="inventory" className="text-xs sm:text-sm">
+            <PackageCheck className="h-4 w-4 shrink-0" />
+            <span className="truncate">Inventory ({data.active_pallets.length})</span>
           </TabsTrigger>
-          <TabsTrigger value="movements">
-            <History className="h-4 w-4" />
-            <span>Recent Transfers ({data.recent_movements.length})</span>
+          <TabsTrigger value="movements" className="text-xs sm:text-sm">
+            <History className="h-4 w-4 shrink-0" />
+            <span className="truncate">Recent Transfers ({data.recent_movements.length})</span>
           </TabsTrigger>
         </TabsList>
 

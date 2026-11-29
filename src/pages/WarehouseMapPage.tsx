@@ -269,7 +269,7 @@ export const WarehouseMapPage: React.FC = () => {
             </Badge>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto sm:ml-auto">
             <div className="inline-flex rounded-md border bg-muted/40 p-0.5">
               {(["ALL", "FREE", "OCCUPIED"] as const).map((item) => (
                 <button
@@ -323,15 +323,15 @@ export const WarehouseMapPage: React.FC = () => {
             </span>
           </CardHeader>
 
-          <CardContent className="p-3 sm:p-5 pt-2 overflow-x-auto">
-            <div className="min-w-[320px]">
+          <CardContent className="p-2.5 sm:p-5 pt-2">
+            <div className="w-full">
               {/* Column Headers */}
-              <div className="grid grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 mb-2">
+              <div className="grid grid-cols-[18px_repeat(5,minmax(0,1fr))] sm:grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1 sm:gap-2.5 mb-1.5 sm:mb-2">
                 <div />
                 {mapData.columns.map((col) => (
                   <div
                     key={col}
-                    className="text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider"
+                    className="text-center text-[11px] sm:text-xs font-semibold text-muted-foreground uppercase tracking-wider"
                   >
                     {col}
                   </div>
@@ -339,13 +339,13 @@ export const WarehouseMapPage: React.FC = () => {
               </div>
 
               {/* Rows 1-5 */}
-              <div className="space-y-1.5 sm:space-y-2.5">
+              <div className="space-y-1 sm:space-y-2.5">
                 {mapData.rows.map((row) => (
                   <div
                     key={row}
-                    className="grid grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2.5 items-stretch"
+                    className="grid grid-cols-[18px_repeat(5,minmax(0,1fr))] sm:grid-cols-[24px_repeat(5,minmax(0,1fr))] gap-1 sm:gap-2.5 items-stretch"
                   >
-                    <div className="flex items-center justify-center text-xs font-semibold text-muted-foreground">
+                    <div className="flex items-center justify-center text-[11px] sm:text-xs font-semibold text-muted-foreground">
                       {row}
                     </div>
 
@@ -388,34 +388,34 @@ export const WarehouseMapPage: React.FC = () => {
                           }`}
                           onClick={() => setSelectedCode(cell.code)}
                           className={cn(
-                            "relative flex flex-col justify-between rounded-xl border p-2 sm:p-3 text-left transition-all min-h-[76px] sm:min-h-[92px] cursor-pointer",
+                            "relative flex flex-col justify-between rounded-lg sm:rounded-xl border p-1.5 sm:p-3 text-left transition-all min-h-[64px] sm:min-h-[92px] min-w-0 cursor-pointer",
                             cardStyle,
                             dimmed && "opacity-40",
                             isSelected &&
-                              "ring-2 ring-primary ring-offset-2 shadow-sm"
+                              "ring-2 ring-primary ring-offset-1 sm:ring-offset-2 shadow-sm"
                           )}
                         >
-                          <div className="flex items-center justify-between gap-1 w-full">
-                            <span className="text-xs sm:text-sm font-bold tracking-tight">
+                          <div className="flex items-center justify-between gap-0.5 sm:gap-1 w-full min-w-0">
+                            <span className="text-[11px] sm:text-sm font-bold tracking-tight">
                               {cell.code}
                             </span>
-                            <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 opacity-80" />
+                            <Icon className="h-3 w-3 sm:h-4 sm:w-4 shrink-0 opacity-80" />
                           </div>
 
-                          <div className="mt-1 space-y-0.5">
-                            <div className="text-[10px] font-bold tracking-wider uppercase">
+                          <div className="mt-1 space-y-0.5 min-w-0">
+                            <div className="text-[8px] sm:text-[10px] font-bold tracking-tight sm:tracking-wider uppercase truncate">
                               {badgeText}
                             </div>
                             {cell.pallet ? (
-                              <div className="truncate font-mono text-[10px] sm:text-[11px] font-medium opacity-90">
+                              <div className="truncate font-mono text-[9px] sm:text-[11px] font-medium opacity-90">
                                 {cell.pallet.pallet_number}
                               </div>
                             ) : cell.state === "TRANSFER" ? (
-                              <div className="truncate text-[10px] sm:text-[11px] opacity-75">
-                                In / Out Dock
+                              <div className="truncate text-[9px] sm:text-[11px] opacity-75">
+                                In / Out
                               </div>
                             ) : (
-                              <div className="truncate text-[10px] sm:text-[11px] opacity-70">
+                              <div className="truncate text-[9px] sm:text-[11px] opacity-70">
                                 Available
                               </div>
                             )}
