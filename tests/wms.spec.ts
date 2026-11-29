@@ -56,8 +56,16 @@ test.describe("Warehouse Management System E2E", () => {
   }) => {
     const creds = getDemoCreds();
 
-    // Invalid credentials show authentication failure toast
+    // Password visibility eye toggle switches between masked and plain text
     await page.goto("/login");
+    const passwordInput = page.getByLabel("Password");
+    await expect(passwordInput).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show characters" }).click();
+    await expect(passwordInput).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Hide characters" }).click();
+    await expect(passwordInput).toHaveAttribute("type", "password");
+
+    // Invalid credentials show authentication failure toast
     await page.getByLabel("Username").fill(creds.auditor.username);
     await page.getByLabel("Password").fill("WrongPassword123!");
     await page.getByRole("button", { name: "Sign in" }).click();

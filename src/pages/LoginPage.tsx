@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ApiError } from "@/api/client";
 import { useAuth } from "@/context/AuthContext";
 
@@ -108,10 +109,9 @@ export const LoginPage: React.FC = () => {
 
             <div className="space-y-1.5">
               <Label htmlFor="login-password">Password</Label>
-              <Input
+              <PasswordInput
                 id="login-password"
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
