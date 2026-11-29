@@ -261,7 +261,7 @@ export const WarehouseMapPage: React.FC = () => {
                 )}
               />
               {connectionState === "connected"
-                ? `Live · WebSocket (${new Date(mapData.updated_at).toLocaleTimeString()})`
+                ? "Live"
                 : connectionState === "connecting"
                 ? "Connecting..."
                 : "Reconnecting..."}
@@ -273,16 +273,11 @@ export const WarehouseMapPage: React.FC = () => {
       {/* Main Grid + Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <Card className="lg:col-span-2 overflow-hidden">
-          <CardHeader className="pb-2 flex-col sm:flex-row sm:items-center sm:justify-between gap-1 space-y-0">
-            <div>
-              <CardTitle className="text-base">Floor Matrix (A–E × 1–5)</CardTitle>
-              <CardDescription>
-                Select any location to inspect stock or execute shuttle transfers
-              </CardDescription>
-            </div>
-            <span className="text-[11px] text-muted-foreground tabular-nums xl:hidden shrink-0">
-              Updated {new Date(mapData.updated_at).toLocaleTimeString()}
-            </span>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Floor Matrix (A–E × 1–5)</CardTitle>
+            <CardDescription>
+              Select any location to inspect stock or execute shuttle transfers
+            </CardDescription>
           </CardHeader>
 
           <CardContent className="p-2.5 sm:p-5 pt-2">

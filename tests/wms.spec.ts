@@ -246,8 +246,8 @@ test.describe("Warehouse Management System E2E", () => {
 
       await auditorPage.getByRole("link", { name: "Warehouse Map" }).click();
       await expect(auditorPage.getByTestId("cell-A1")).toBeVisible();
-      await expect(auditorPage.getByTestId("ws-connection-status")).toContainText(
-        "Live · WebSocket"
+      await expect(auditorPage.getByTestId("ws-connection-status")).toHaveText(
+        "Live"
       );
 
       const freeCell = techPage

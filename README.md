@@ -95,14 +95,14 @@ npm test
 
 ### Recorded Test Results
 
-- **Playwright E2E (`npm test`):** **6 / 6 passed** (`10.7s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
+- **Playwright E2E (`npm test`):** **6 / 6 passed** (`10.4s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
   1. Role-based login, password eye toggle, auth toast feedback, logout confirmation dialog, & UI/API RBAC enforcement (`ADMIN`, `AUDITOR`, `TECHNICIAN`).
   2. Technician Load → DB persistence across reload → Unload lifecycle.
   3. Transfer point `A1` enforcement & invalid quantity/location rejection.
-  4. Cross-session real-time map synchronization across separate browser contexts via authenticated WebSockets (`Live · WebSocket`, completed within 1.7s total).
+  4. Cross-session real-time map synchronization across separate browser contexts via authenticated WebSockets (completed within 1.6s total).
   5. Shuttle status, Auditor 7-day occupancy chart, collapsible sidebar navigation, right-side mobile `Sheet` drawer, and strict zero-overflow mobile (`375×812`) layout.
   6. Admin user creation (with strong-password checklist), role reassignment, password reset, and confirmed access removal.
-- **Django Backend Suite (`python manage.py test`):** **8 / 8 passed** (`4.412s`, including REST API, field validation, auth flood throttling `429`, and `WarehouseWebSocketTests`).
+- **Django Backend Suite (`python manage.py test`):** **8 / 8 passed** (`4.379s`, including REST API, field validation, JWT `token_version` revocation, auth flood throttling `429`, and `WarehouseWebSocketTests`).
 
 ## Known Limitations
 
