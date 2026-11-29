@@ -1,6 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, clearTokens, getAccessToken } from "../api/client";
-import type { UserProfile } from "../types";
+import { toast } from "sonner";
+import {
+  api,
+  clearTokens,
+  getAccessToken,
+  registerSessionExpiredHandler,
+} from "@/api/client";
+import type { UserProfile } from "@/types";
 
 interface AuthContextValue {
   user: UserProfile | null;
@@ -35,7 +41,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    registerSessionExpiredHandler(() => {
+      setUser(null);
+      toast.error("Session expired", {
+        description: "Please sign in again to continue.",
+      });
+    });
     void refreshProfile();
+    return () => registerSessionExpiredHandler(null);
   }, [refreshProfile]);
 
   const login = useCallback(async (username: string, password: string) => {

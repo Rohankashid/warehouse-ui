@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeftRight,
@@ -51,15 +51,22 @@ export const WarehouseMapPage: React.FC = () => {
     string | undefined
   >(undefined);
   const [unloadingCode, setUnloadingCode] = useState<string | null>(null);
+  const [syncDegraded, setSyncDegraded] = useState(false);
+  const inFlightRef = useRef(false);
 
   const fetchMap = useCallback(async (silent = false) => {
+    if (silent && inFlightRef.current) return;
+    inFlightRef.current = true;
     if (!silent) setError(null);
     try {
       const data = await api.getWarehouseMap();
       setMapData(data);
       setError(null);
+      setSyncDegraded(false);
     } catch (err) {
-      if (!silent) {
+      if (silent) {
+        setSyncDegraded(true);
+      } else {
         setError(
           err instanceof ApiError
             ? err.message
@@ -67,6 +74,7 @@ export const WarehouseMapPage: React.FC = () => {
         );
       }
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, []);
@@ -284,8 +292,17 @@ export const WarehouseMapPage: React.FC = () => {
               ))}
             </div>
             <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-muted-foreground pl-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              Live · {new Date(mapData.updated_at).toLocaleTimeString()}
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  syncDegraded
+                    ? "bg-amber-500"
+                    : "bg-emerald-500 animate-pulse"
+                )}
+              />
+              {syncDegraded
+                ? "Reconnecting..."
+                : `Live · ${new Date(mapData.updated_at).toLocaleTimeString()}`}
             </span>
           </div>
         </CardContent>

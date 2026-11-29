@@ -75,6 +75,12 @@ export const Layout: React.FC = () => {
     location.pathname.startsWith(item.to)
   );
 
+  React.useEffect(() => {
+    document.title = activeNav
+      ? `${activeNav.label} · GridFlow WMS`
+      : "GridFlow WMS";
+  }, [activeNav]);
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;

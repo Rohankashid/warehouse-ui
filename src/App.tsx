@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Layout } from "@/components/Layout";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { AuditorDashboardPage } from "@/pages/AuditorDashboardPage";
@@ -53,43 +54,45 @@ function RequireAuth({
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/"
-            element={
-              <RequireAuth>
-                <Layout />
-              </RequireAuth>
-            }
-          >
-            <Route index element={<Navigate to="/map" replace />} />
-            <Route path="map" element={<WarehouseMapPage />} />
-            <Route path="shuttle" element={<ShuttleStatusPage />} />
+    <ErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
             <Route
-              path="auditor"
+              path="/"
               element={
-                <RequireAuth allowedRoles={["ADMIN", "AUDITOR"]}>
-                  <AuditorDashboardPage />
+                <RequireAuth>
+                  <Layout />
                 </RequireAuth>
               }
-            />
-            <Route
-              path="users"
-              element={
-                <RequireAuth allowedRoles={["ADMIN"]}>
-                  <UsersAdminPage />
-                </RequireAuth>
-              }
-            />
-          </Route>
-          <Route path="*" element={<Navigate to="/map" replace />} />
-        </Routes>
-      </BrowserRouter>
-      <Toaster richColors position="bottom-right" />
-    </AuthProvider>
+            >
+              <Route index element={<Navigate to="/map" replace />} />
+              <Route path="map" element={<WarehouseMapPage />} />
+              <Route path="shuttle" element={<ShuttleStatusPage />} />
+              <Route
+                path="auditor"
+                element={
+                  <RequireAuth allowedRoles={["ADMIN", "AUDITOR"]}>
+                    <AuditorDashboardPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="users"
+                element={
+                  <RequireAuth allowedRoles={["ADMIN"]}>
+                    <UsersAdminPage />
+                  </RequireAuth>
+                }
+              />
+            </Route>
+            <Route path="*" element={<Navigate to="/map" replace />} />
+          </Routes>
+        </BrowserRouter>
+        <Toaster richColors position="bottom-right" />
+      </AuthProvider>
+    </ErrorBoundary>
   );
 };
 

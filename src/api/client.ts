@@ -6,12 +6,13 @@ import type {
   UserProfile,
   UserRole,
   WarehouseMapResponse,
-} from "../types";
+} from "@/types";
 
 declare const __APP_API_BASE_URL__: string;
 
 const ACCESS_KEY = "wms_access_token";
 const REFRESH_KEY = "wms_refresh_token";
+const REQUEST_TIMEOUT_MS = 60_000;
 
 export const API_BASE_URL =
   typeof __APP_API_BASE_URL__ !== "undefined"
@@ -28,6 +29,16 @@ export class ApiError extends Error {
     this.status = status;
     this.data = data;
   }
+}
+
+type SessionExpiredListener = () => void;
+let onSessionExpired: SessionExpiredListener | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+
+export function registerSessionExpiredHandler(
+  listener: SessionExpiredListener | null
+): void {
+  onSessionExpired = listener;
 }
 
 export function getAccessToken(): string | null {
@@ -55,28 +66,70 @@ function extractErrorMessage(data: unknown, fallback: string): string {
   return fallback;
 }
 
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  if (options.signal) {
+    options.signal.addEventListener("abort", () => controller.abort(), {
+      once: true,
+    });
+  }
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError("Request timed out while waiting for API.", 408);
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 async function tryRefreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+
   const refresh = sessionStorage.getItem(REFRESH_KEY);
   if (!refresh) return null;
-  try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/refresh/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
-    });
-    if (!res.ok) {
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/api/auth/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+      });
+      if (!res.ok) {
+        clearTokens();
+        onSessionExpired?.();
+        return null;
+      }
+      const json = (await res.json()) as { access?: string };
+      if (json.access) {
+        sessionStorage.setItem(ACCESS_KEY, json.access);
+        return json.access;
+      }
       clearTokens();
+      onSessionExpired?.();
       return null;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
     }
-    const json = (await res.json()) as { access?: string };
-    if (json.access) {
-      sessionStorage.setItem(ACCESS_KEY, json.access);
-      return json.access;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  })();
+
+  return refreshInFlight;
 }
 
 async function request<T>(
@@ -93,7 +146,7 @@ async function request<T>(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...options,
     headers,
   });
