@@ -4,12 +4,12 @@ React + TypeScript frontend for the 5×5 automated Warehouse Management System, 
 
 - **System Design & Trade-offs:** [DESIGN.md](./DESIGN.md)
 - **AI Assistance & Verification:** [AI_USAGE.md](./AI_USAGE.md)
-- **API Setup & Conventions:** See `README.md` in the companion `warehouse-api` repository.
+- **API Setup & Conventions:** [warehouse-api README](https://github.com/Rohankashid/warehouse-api/blob/main/README.md)
 
 ## Repositories & Hosted Services
 
-- **UI Repository:** `<PUBLIC_UI_GITHUB_URL>`
-- **API Repository:** `<PUBLIC_API_GITHUB_URL>`
+- **UI Repository:** https://github.com/Rohankashid/warehouse-ui
+- **API Repository:** https://github.com/Rohankashid/warehouse-api
 - **Hosted UI URL:** `<HOSTED_UI_HTTPS_URL>`
 - **Hosted Login URL:** `<HOSTED_UI_HTTPS_URL>/login`
 - **Hosted API URL:** `<HOSTED_API_HTTPS_URL>`
@@ -108,4 +108,4 @@ npm test
 
 - Real-time map broadcasts use `InMemoryChannelLayer` (single-process ASGI), which is ideal for single-instance free-tier deployment but would need Redis (`channels_redis`) for multi-worker horizontal scaling.
 - Free-tier hosted API instances sleep after inactivity and may incur a cold-start delay (~30–50s) on the first request.
-- Placeholders `<PUBLIC_*_GITHUB_URL>` and `<HOSTED_*_URL>` above should be updated with final deployment URLs before creating the final submission commit.
+- Update `<HOSTED_UI_HTTPS_URL>` and `<HOSTED_API_HTTPS_URL>` above once the live Render + Vercel deployments are active, then push the final commit before submission.
