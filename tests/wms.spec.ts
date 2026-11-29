@@ -286,6 +286,14 @@ test.describe("Warehouse Management System E2E", () => {
     await expect(page.getByTestId("shuttle-status-badge")).toBeVisible();
     await expect(page.getByTestId("shuttle-battery")).toContainText("%");
 
+    // Verify sidebar collapse & expand toggle works cleanly on desktop
+    const sidebar = page.locator('aside[aria-label="Sidebar navigation"]');
+    await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+    await page.getByTestId("sidebar-toggle").click();
+    await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+    await page.getByTestId("sidebar-toggle").click();
+    await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+
     // Mobile viewport usability check on Warehouse Map (including mobile nav drawer)
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByRole("button", { name: "Toggle navigation menu" }).click();

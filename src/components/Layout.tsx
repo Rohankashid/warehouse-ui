@@ -1,11 +1,13 @@
 import React, { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Bot,
   Grid2x2,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Users,
   Warehouse,
   X,
@@ -31,11 +33,21 @@ const ROLE_VARIANT: Record<string, "info" | "warning" | "success" | "secondary">
   TECHNICIAN: "success",
 };
 
+const SIDEBAR_STORAGE_KEY = "wms_sidebar_collapsed";
+
 export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
 
   if (!user) return null;
 
@@ -59,6 +71,22 @@ export const Layout: React.FC = () => {
     },
   ].filter((item) => item.visible);
 
+  const activeNav = navItems.find((item) =>
+    location.pathname.startsWith(item.to)
+  );
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
   const confirmLogout = () => {
     const signedOutUser = user.username;
     setLogoutDialogOpen(false);
@@ -71,37 +99,190 @@ export const Layout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex h-15 items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-                  <Warehouse className="h-4 w-4" />
+    <div className="min-h-screen flex bg-background text-foreground">
+      {/* Desktop Collapsible Left Sidebar */}
+      <aside
+        aria-label="Sidebar navigation"
+        data-collapsed={collapsed ? "true" : "false"}
+        className={cn(
+          "hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r bg-card transition-[width] duration-200 ease-in-out z-30",
+          collapsed ? "w-16" : "w-64"
+        )}
+      >
+        {/* Brand + Collapse Toggle */}
+        <div
+          className={cn(
+            "flex h-15 items-center border-b px-3",
+            collapsed ? "justify-center" : "justify-between"
+          )}
+        >
+          {!collapsed && (
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                <Warehouse className="h-4 w-4" />
+              </div>
+              <div className="leading-tight truncate">
+                <div className="text-sm font-semibold tracking-tight truncate">
+                  GridFlow WMS
                 </div>
-                <div className="leading-tight">
-                  <div className="text-sm font-semibold tracking-tight">
-                    GridFlow WMS
-                  </div>
-                  <div className="text-[11px] text-muted-foreground hidden sm:block">
-                    5×5 Automated Storage
-                  </div>
+                <div className="text-[11px] text-muted-foreground truncate">
+                  5×5 Automated Storage
                 </div>
               </div>
+            </div>
+          )}
 
-              <Separator orientation="vertical" className="hidden md:block h-6" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={toggleCollapsed}
+            data-testid="sidebar-toggle"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="h-8 w-8 shrink-0"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
 
-              <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+        {/* Stacked Vertical Navigation */}
+        <div className="flex-1 overflow-y-auto px-2.5 py-4 space-y-1">
+          {!collapsed && (
+            <div className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Operations
+            </div>
+          )}
+          <nav className="flex flex-col gap-1" aria-label="Primary">
+            {navItems.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                title={collapsed ? label : undefined}
+                aria-label={label}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center rounded-lg text-sm font-medium transition-colors",
+                    collapsed
+                      ? "justify-center h-10 w-full px-0"
+                      : "gap-3 px-3 py-2",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-xs"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span className="truncate">{label}</span>}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
+        {/* Sidebar Footer: User Identity & Sign Out */}
+        <div className="border-t p-2.5 space-y-2">
+          <div
+            className={cn(
+              "flex items-center rounded-lg border bg-muted/40",
+              collapsed ? "justify-center p-1.5" : "gap-2.5 px-2.5 py-2"
+            )}
+            title={`${user.username} (${user.role})`}
+          >
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold uppercase text-primary">
+              {user.username.slice(0, 2)}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0 flex-1">
+                <div
+                  className="text-sm font-medium truncate"
+                  data-testid="current-username"
+                >
+                  {user.username}
+                </div>
+                <Badge
+                  variant={ROLE_VARIANT[user.role] ?? "secondary"}
+                  data-testid="current-role"
+                  className="mt-0.5 text-[10px] px-1.5 py-0"
+                >
+                  {user.role}
+                </Badge>
+              </div>
+            )}
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size={collapsed ? "icon" : "sm"}
+            onClick={() => setLogoutDialogOpen(true)}
+            data-testid="logout-trigger-button"
+            aria-label="Sign out"
+            title={collapsed ? "Sign out" : undefined}
+            className={cn("w-full", collapsed && "h-9 w-full")}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Sign out</span>}
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Column (Mobile Top Bar + Desktop Subheader + Content) */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden">
+          <div className="flex h-14 items-center justify-between px-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Warehouse className="h-4 w-4" />
+              </div>
+              <div className="leading-tight">
+                <div className="text-sm font-semibold">GridFlow WMS</div>
+                {activeNav && (
+                  <div className="text-[11px] text-muted-foreground">
+                    {activeNav.label}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <Menu className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+
+          {mobileMenuOpen && (
+            <div className="border-t bg-card px-4 py-3 space-y-2">
+              <div className="flex items-center justify-between pb-2">
+                <span className="text-sm font-medium">{user.username}</span>
+                <Badge variant={ROLE_VARIANT[user.role] ?? "secondary"}>
+                  {user.role}
+                </Badge>
+              </div>
+              <Separator />
+              <nav className="flex flex-col gap-1 pt-1" aria-label="Mobile navigation">
                 {navItems.map(({ to, label, icon: Icon }) => (
                   <NavLink
                     key={to}
                     to={to}
+                    onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        "inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                        "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                         isActive
-                          ? "bg-primary text-primary-foreground shadow-xs"
+                          ? "bg-primary text-primary-foreground"
                           : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                       )
                     }
@@ -111,107 +292,29 @@ export const Layout: React.FC = () => {
                   </NavLink>
                 ))}
               </nav>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className="hidden sm:flex items-center gap-2 rounded-lg border bg-muted/40 px-2.5 py-1">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold uppercase text-primary">
-                  {user.username.slice(0, 2)}
-                </div>
-                <span
-                  className="text-sm font-medium"
-                  data-testid="current-username"
-                >
-                  {user.username}
-                </span>
-                <Badge
-                  variant={ROLE_VARIANT[user.role] ?? "secondary"}
-                  data-testid="current-role"
-                >
-                  {user.role}
-                </Badge>
-              </div>
-
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setLogoutDialogOpen(true)}
-                data-testid="logout-trigger-button"
-                className="hidden md:inline-flex"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setLogoutDialogOpen(true);
+                }}
+                className="w-full justify-start"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
                 <span>Sign out</span>
               </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Toggle navigation menu"
-                onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="md:hidden"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-4 w-4" />
-                ) : (
-                  <Menu className="h-4 w-4" />
-                )}
-              </Button>
             </div>
-          </div>
-        </div>
+          )}
+        </header>
 
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t bg-card px-4 py-3 space-y-2">
-            <div className="flex items-center justify-between pb-2">
-              <span className="text-sm font-medium">{user.username}</span>
-              <Badge variant={ROLE_VARIANT[user.role] ?? "secondary"}>
-                {user.role}
-              </Badge>
-            </div>
-            <Separator />
-            <div className="space-y-1 pt-1">
-              {navItems.map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                    )
-                  }
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setLogoutDialogOpen(true);
-              }}
-              className="w-full justify-start"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>Sign out</span>
-            </Button>
-          </div>
-        )}
-      </header>
+        <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <Outlet />
+        </main>
+      </div>
 
-      <main className="flex-1 mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <Outlet />
-      </main>
-
+      {/* Sign Out Confirmation Dialog */}
       <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>

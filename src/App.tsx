@@ -88,7 +88,7 @@ export const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/map" replace />} />
         </Routes>
       </BrowserRouter>
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="bottom-right" />
     </AuthProvider>
   );
 };
