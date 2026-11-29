@@ -1,0 +1,80 @@
+# System Design — GridFlow WMS
+
+## 1. Interpretation of the Brief
+
+GridFlow WMS models an automated 5×5 grid warehouse (`A–E` columns × `1–5` rows):
+- **`A1` is the transient transfer point**: pallets arrive at `A1` for loading and return to `A1` upon unloading, leaving warehouse stock immediately without a separate tray-clear step. `A1` can never hold a stored pallet.
+- **24 storage locations (`A2–A5`, `B1–E5`)**: each holds at most one active pallet (`IN_STOCK`).
+- **Immediate shuttle execution**: Load and Unload operations execute atomically in a single database transaction, logging a movement audit record (`LOAD` / `UNLOAD`) and updating today's capacity snapshot.
+
+---
+
+## 2. Architecture & Data Model
+
+The system is split into two repositories:
+- **API (`warehouse-api`)**: Django + Django REST Framework + SimpleJWT + SQLite (local/eval) or PostgreSQL (hosted).
+- **UI (`warehouse-ui`)**: React 18 + TypeScript + Vite + Tailwind CSS + Playwright E2E tests.
+
+### Database Entities & Relationships
+
+1. **`accounts.User`** (custom `AbstractUser`):
+   - Fields: `username`, `password` (hashed), `role` (`ADMIN` | `AUDITOR` | `TECHNICIAN`), `is_active`.
+2. **`warehouse.StorageLocation`** (25 seeded rows `A1`–`E5`):
+   - Fields: `code` (unique), `col` (`A`–`E`), `row` (`1`–`5`), `is_transfer_point` (`True` only for `A1`).
+3. **`warehouse.Pallet`**:
+   - Fields: `pallet_number`, `barcode`, `item_name`, `quantity` (`>= 1`), `status` (`IN_STOCK` | `UNLOADED`), `location` (`OneToOneField` to `StorageLocation`, nullable when unloaded), `loaded_by` / `loaded_by_username`, `loaded_at`, `unloaded_by` / `unloaded_by_username`, `unloaded_at`.
+   - Constraint: Partial `UniqueConstraint` on `pallet_number` where `status='IN_STOCK'`, preventing two active pallets from sharing a pallet number while allowing historical pallet numbers to be reused after unloading.
+4. **`warehouse.Shuttle`** (1 seeded row `SHUTTLE-01`):
+   - Fields: `identifier`, `status` (`IDLE` | `ACTIVE` | `MAINTENANCE` | `OFFLINE`), `battery_pct`, `updated_at`.
+5. **`warehouse.MovementLog`**:
+   - Immutable audit trail of `LOAD` (`A1 -> slot`) and `UNLOAD` (`slot -> A1`), preserving `performed_by_username` even if an operator account is later removed.
+6. **`warehouse.DailyOccupancySnapshot`**:
+   - Fields: `date` (unique), `occupied_count`, `free_count`, `is_seeded`.
+7. **`warehouse.WarehouseMetadata`**:
+   - Tracks `initial_warehouse_seeded=true` so repeated runs of `seed_demo` remain idempotent and never clobber live warehouse stock.
+
+---
+
+## 3. Roles, Permissions & Workflows
+
+| Capability | Admin | Auditor | Technician | Backend Enforcement |
+| --- | --- | --- | --- | --- |
+| View Warehouse Map & Pallet Details | Yes | Yes | Yes | `IsAuthenticated` |
+| View Shuttle Status | Yes | Yes | Yes | `IsAuthenticated` |
+| Load & Unload Pallets | Yes | No (`403`) | Yes | `IsTechnicianOrAdmin` |
+| Auditor Dashboard & 7-Day Chart | Yes | Yes | No (`403`) | `IsAuditorOrAdmin` |
+| User Administration (Create/Role/Reset/Delete) | Yes | No (`403`) | No (`403`) | `IsAdminRole` |
+
+### Key Workflows
+- **Load**: Technician/Admin opens Load modal (top button or clicking a `FREE` slot), enters pallet number, barcode, item name, quantity (`>= 1`), and destination (`B1–E5` / `A2–A5`). Backend runs `load_pallet()` inside `transaction.atomic()` with `select_for_update()` on the destination location, creates the `Pallet`, writes a `LOAD` `MovementLog`, and syncs today's snapshot.
+- **Unload**: Technician/Admin selects an `OCCUPIED` slot and clicks Unload. Backend locks the slot and active pallet, marks the pallet `UNLOADED` with `location=None`, logs `UNLOAD` (`slot -> A1`), and updates today's snapshot.
+- **Cross-session sync (< 5s)**: `WarehouseMapPage` polls `GET /api/warehouse/map/` every `2500ms` while the browser tab is visible, and also refreshes on window focus and immediately after mutations.
+
+---
+
+## 4. Historical Chart Definition
+
+The Auditor Dashboard renders a 7-day stacked bar chart (Occupied vs. Free out of 24 storage slots, excluding transfer point `A1`):
+- **Days `T-6` through `T-1`**: Reproducible seeded sample snapshots (`[5, 7, 6, 9, 10, 8]` occupied out of 24) stored in `DailyOccupancySnapshot`.
+- **Day `T` (Today)**: Live occupancy synchronized automatically on every `seed_demo`, `Load`, and `Unload` operation (`occupied_count + free_count = 24`).
+- If calendar days elapse between initial seeding and inspection without operations on an intermediate day, `get_seven_day_history()` carries forward the last known snapshot so the trailing 7-day series remains continuous and accurate.
+
+---
+
+## 5. Validation, Failure Handling & Security Decisions
+
+- **JWT Authentication (`Authorization: Bearer <token>`)**: Chosen over cookie sessions to avoid cross-origin third-party cookie / `SameSite` issues when the UI and API are hosted on separate free-tier domains, and stored in `sessionStorage` so separate browser tabs can hold independent sessions cleanly.
+- **Self-lockout protection**: Admins cannot delete or demote/deactivate their own active account (`400 Bad Request` on backend + disabled controls in UI).
+- **Concurrency & State Invariants**:
+  - `A1` rejected for both Load and Unload (`400 Bad Request`).
+  - Double-booking a storage slot or unloading an empty slot returns `409 Conflict`.
+  - Duplicate active pallet numbers return `409 Conflict`.
+  - Invalid quantities (`<= 0`) rejected at both UI form validation and DRF serializer levels (`400 Bad Request`).
+
+---
+
+## 6. Trade-offs & Deferred Work
+
+- **Polling (2.5s) vs. WebSockets**: Polling meets the ≤5-second multi-session update requirement reliably without requiring Redis/Django Channels or ASGI WebSocket infrastructure on free-tier hosting. WebSockets would be preferred for high-frequency multi-shuttle telemetry at scale.
+- **Single-shuttle model**: Database schema supports multiple `Shuttle` rows, while UI and services scope to `SHUTTLE-01` as specified by the brief.
+- **Deferred work**: CSV/PDF export on the Auditor Dashboard, pagination on `MovementLog` beyond the latest 20 entries, and automated end-of-day cron snapshot rollover (currently reconciled dynamically on read/write).
