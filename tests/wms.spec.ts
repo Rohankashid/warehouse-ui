@@ -56,8 +56,15 @@ test.describe("Warehouse Management System E2E", () => {
   }) => {
     const creds = getDemoCreds();
 
-    // Password visibility eye toggle switches between masked and plain text
+    // Verify SEO metadata, heading landmark, and favicon asset load cleanly
     await page.goto("/login");
+    await expect(page).toHaveTitle(/GridFlow WMS/);
+    await expect(page.locator("h1")).toHaveText("GridFlow WMS");
+    const faviconRes = await request.get("/favicon.svg");
+    expect(faviconRes.status()).toBe(200);
+    expect(await page.locator('meta[name="description"]').getAttribute("content")).toBeTruthy();
+
+    // Password visibility eye toggle switches between masked and plain text
     const passwordInput = page.getByLabel("Password");
     await expect(passwordInput).toHaveAttribute("type", "password");
     await page.getByRole("button", { name: "Show characters" }).click();

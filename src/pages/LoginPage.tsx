@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { AlertCircle, Lock, Warehouse } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +25,10 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    document.title = "Sign In · GridFlow WMS";
+  }, []);
 
   if (user) {
     return (
@@ -78,7 +82,9 @@ export const LoginPage: React.FC = () => {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-xs mb-1">
             <Warehouse className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl">GridFlow WMS</CardTitle>
+          <CardTitle asChild className="text-2xl">
+            <h1>GridFlow WMS</h1>
+          </CardTitle>
           <CardDescription>
             Sign in to access the 5×5 warehouse floor &amp; shuttle operations
           </CardDescription>

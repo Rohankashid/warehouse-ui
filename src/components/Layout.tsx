@@ -60,17 +60,31 @@ export const Layout: React.FC = () => {
   const canManageUsers = user.role === "ADMIN";
 
   const navItems = [
-    { to: "/map", label: "Warehouse Map", icon: Grid2x2, visible: true },
-    { to: "/shuttle", label: "Shuttle Status", icon: Bot, visible: true },
+    {
+      to: "/map",
+      label: "Warehouse Map",
+      description: "Live 5x5 warehouse floor map for pallet inspection, loading, and unloading.",
+      icon: Grid2x2,
+      visible: true,
+    },
+    {
+      to: "/shuttle",
+      label: "Shuttle Status",
+      description: "Operational status and battery level of the warehouse transfer shuttle.",
+      icon: Bot,
+      visible: true,
+    },
     {
       to: "/auditor",
       label: "Auditor Dashboard",
+      description: "Occupied and free storage counts, 7-day history chart, and transfer logs.",
       icon: BarChart3,
       visible: canViewAuditor,
     },
     {
       to: "/users",
       label: "User Management",
+      description: "Create accounts, assign roles, reset passwords, and manage user access.",
       icon: Users,
       visible: canManageUsers,
     },
@@ -84,6 +98,10 @@ export const Layout: React.FC = () => {
     document.title = activeNav
       ? `${activeNav.label} · GridFlow WMS`
       : "GridFlow WMS";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && activeNav) {
+      metaDesc.setAttribute("content", activeNav.description);
+    }
   }, [activeNav]);
 
   const toggleCollapsed = () => {
