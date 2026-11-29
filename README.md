@@ -95,17 +95,17 @@ npm test
 
 ### Recorded Test Results
 
-- **Playwright E2E (`npm test`):** **6 / 6 passed** (`15.6s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
+- **Playwright E2E (`npm test`):** **6 / 6 passed** (`10.2s`, Chromium) against fresh migrated + seeded SQLite API and Vite dev server:
   1. Role-based login, password eye toggle, auth toast feedback, logout confirmation dialog, & UI/API RBAC enforcement (`ADMIN`, `AUDITOR`, `TECHNICIAN`).
   2. Technician Load → DB persistence across reload → Unload lifecycle.
   3. Transfer point `A1` enforcement & invalid quantity/location rejection.
-  4. Cross-session live map synchronization across separate browser contexts within ≤ 5 seconds (2.5s polling).
-  5. Shuttle status, Auditor 7-day occupancy chart, collapsible sidebar navigation, and mobile viewport (`375×812`) layout.
+  4. Cross-session real-time map synchronization across separate browser contexts via authenticated WebSockets (`Live · WebSocket`, completed within 1.6s total).
+  5. Shuttle status, Auditor 7-day occupancy chart, collapsible sidebar navigation, right-side mobile `Sheet` drawer, and strict zero-overflow mobile (`375×812`) layout.
   6. Admin user creation (with strong-password checklist), role reassignment, password reset, and confirmed access removal.
-- **Django Backend Suite (`python manage.py test`):** **6 / 6 passed** (`3.633s`).
+- **Django Backend Suite (`python manage.py test`):** **7 / 7 passed** (`3.506s`, including REST API and `WarehouseWebSocketTests`).
 
 ## Known Limitations
 
-- Cross-session updates rely on 2.5s active-tab polling rather than WebSockets.
+- Real-time map broadcasts use `InMemoryChannelLayer` (single-process ASGI), which is ideal for single-instance free-tier deployment but would need Redis (`channels_redis`) for multi-worker horizontal scaling.
 - Free-tier hosted API instances sleep after inactivity and may incur a cold-start delay (~30–50s) on the first request.
 - Placeholders `<PUBLIC_*_GITHUB_URL>` and `<HOSTED_*_URL>` above should be updated with final deployment URLs before creating the final submission commit.

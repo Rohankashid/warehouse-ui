@@ -45,6 +45,23 @@ export function getAccessToken(): string | null {
   return sessionStorage.getItem(ACCESS_KEY);
 }
 
+export async function getFreshAccessToken(): Promise<string | null> {
+  const token = getAccessToken();
+  if (!token) return null;
+  try {
+    const parts = token.split(".");
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1])) as { exp?: number };
+      if (payload.exp && payload.exp * 1000 - Date.now() < 30_000) {
+        return (await tryRefreshAccessToken()) ?? token;
+      }
+    }
+  } catch {
+    // ignore malformed JWT payload
+  }
+  return token;
+}
+
 export function setTokens(access: string, refresh: string): void {
   sessionStorage.setItem(ACCESS_KEY, access);
   sessionStorage.setItem(REFRESH_KEY, refresh);

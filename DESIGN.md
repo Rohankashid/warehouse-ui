@@ -48,7 +48,7 @@ The system is split into two repositories:
 ### Key Workflows
 - **Load**: Technician/Admin opens Load modal (top button or clicking a `FREE` slot), enters pallet number, barcode, item name, quantity (`>= 1`), and destination (`B1–E5` / `A2–A5`). Backend runs `load_pallet()` inside `transaction.atomic()` with `select_for_update()` on the destination location, creates the `Pallet`, writes a `LOAD` `MovementLog`, and syncs today's snapshot.
 - **Unload**: Technician/Admin selects an `OCCUPIED` slot and clicks Unload. Backend locks the slot and active pallet, marks the pallet `UNLOADED` with `location=None`, logs `UNLOAD` (`slot -> A1`), and updates today's snapshot.
-- **Cross-session sync (< 5s)**: `WarehouseMapPage` polls `GET /api/warehouse/map/` every `2500ms` while the browser tab is visible, and also refreshes on window focus and immediately after mutations.
+- **Cross-session live push (< 1s via WebSocket)**: `useWarehouseMap` (`src/hooks/useWarehouseMap.ts`) fetches the initial snapshot from `GET /api/warehouse/map/` and maintains an authenticated WebSocket connection (`ws(s)://<api>/ws/warehouse/map/?token=<jwt>`) backed by Django Channels + Daphne. Whenever `load_pallet` or `unload_pallet` commits, `transaction.on_commit(broadcast_warehouse_map)` pushes the updated floor state to all connected sessions immediately (with automatic exponential-backoff reconnection and 25s heartbeat pings).
 
 ---
 
@@ -75,6 +75,6 @@ The Auditor Dashboard renders a 7-day stacked bar chart (Occupied vs. Free out o
 
 ## 6. Trade-offs & Deferred Work
 
-- **Polling (2.5s) vs. WebSockets**: Polling meets the ≤5-second multi-session update requirement reliably without requiring Redis/Django Channels or ASGI WebSocket infrastructure on free-tier hosting. WebSockets would be preferred for high-frequency multi-shuttle telemetry at scale.
+- **In-memory Channel Layer vs. Redis**: Django Channels uses `InMemoryChannelLayer` so real-time WebSocket push works zero-config on single-instance free-tier hosting and local SQLite evaluation without requiring a separate Redis server. Scaling horizontally across multiple ASGI workers/instances would simply swap `CHANNEL_LAYERS` to `channels_redis`.
 - **Single-shuttle model**: Database schema supports multiple `Shuttle` rows, while UI and services scope to `SHUTTLE-01` as specified by the brief.
 - **Deferred work**: CSV/PDF export on the Auditor Dashboard, pagination on `MovementLog` beyond the latest 20 entries, and automated end-of-day cron snapshot rollover (currently reconciled dynamically on read/write).

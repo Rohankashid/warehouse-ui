@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowLeftRight,
@@ -23,25 +23,23 @@ import { Separator } from "@/components/ui/separator";
 import { api, ApiError } from "@/api/client";
 import { LoadPalletModal } from "@/components/LoadPalletModal";
 import { useAuth } from "@/context/AuthContext";
+import { useWarehouseMap } from "@/hooks/useWarehouseMap";
 import { cn } from "@/lib/utils";
 import type {
   OperationResponse,
   StorageLocationCell,
-  WarehouseMapResponse,
 } from "@/types";
 
-const POLL_INTERVAL_MS = 2500;
 type GridFilter = "ALL" | "FREE" | "OCCUPIED";
 
 export const WarehouseMapPage: React.FC = () => {
   const { user } = useAuth();
   const canOperate = user?.role === "ADMIN" || user?.role === "TECHNICIAN";
 
-  const [mapData, setMapData] = useState<WarehouseMapResponse | null>(null);
+  const { mapData, loading, error, connectionState, refresh } =
+    useWarehouseMap();
   const [selectedCode, setSelectedCode] = useState<string>("A1");
   const [filter, setFilter] = useState<GridFilter>("ALL");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     message: string;
@@ -51,58 +49,6 @@ export const WarehouseMapPage: React.FC = () => {
     string | undefined
   >(undefined);
   const [unloadingCode, setUnloadingCode] = useState<string | null>(null);
-  const [syncDegraded, setSyncDegraded] = useState(false);
-  const inFlightRef = useRef(false);
-
-  const fetchMap = useCallback(async (silent = false) => {
-    if (silent && inFlightRef.current) return;
-    inFlightRef.current = true;
-    if (!silent) setError(null);
-    try {
-      const data = await api.getWarehouseMap();
-      setMapData(data);
-      setError(null);
-      setSyncDegraded(false);
-    } catch (err) {
-      if (silent) {
-        setSyncDegraded(true);
-      } else {
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : "Failed to load warehouse map."
-        );
-      }
-    } finally {
-      inFlightRef.current = false;
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchMap(false);
-
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") {
-        void fetchMap(true);
-      }
-    }, POLL_INTERVAL_MS);
-
-    const handleFocusOrVisible = () => {
-      if (document.visibilityState === "visible") {
-        void fetchMap(true);
-      }
-    };
-
-    window.addEventListener("focus", handleFocusOrVisible);
-    document.addEventListener("visibilitychange", handleFocusOrVisible);
-
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", handleFocusOrVisible);
-      document.removeEventListener("visibilitychange", handleFocusOrVisible);
-    };
-  }, [fetchMap]);
 
   const locationByCode = useMemo(() => {
     const map = new Map<string, StorageLocationCell>();
@@ -126,7 +72,7 @@ export const WarehouseMapPage: React.FC = () => {
     if (res.pallet.location_code) {
       setSelectedCode(res.pallet.location_code);
     }
-    void fetchMap(true);
+    void refresh(true);
   };
 
   const handleUnload = async (locationCode: string) => {
@@ -136,7 +82,7 @@ export const WarehouseMapPage: React.FC = () => {
       const res = await api.unloadPallet(locationCode);
       setBanner({ type: "success", message: res.message });
       toast.success("Pallet unloaded", { description: res.message });
-      await fetchMap(true);
+      await refresh(true);
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -198,7 +144,7 @@ export const WarehouseMapPage: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void fetchMap(false)}
+            onClick={() => void refresh(false)}
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Refresh</span>
@@ -302,18 +248,23 @@ export const WarehouseMapPage: React.FC = () => {
                 </button>
               ))}
             </div>
-            <span className="hidden xl:inline-flex items-center gap-1.5 text-xs text-muted-foreground pl-2">
+            <span
+              data-testid="ws-connection-status"
+              className="hidden xl:inline-flex items-center gap-1.5 text-xs text-muted-foreground pl-2"
+            >
               <span
                 className={cn(
                   "h-2 w-2 rounded-full",
-                  syncDegraded
-                    ? "bg-amber-500"
-                    : "bg-emerald-500 animate-pulse"
+                  connectionState === "connected"
+                    ? "bg-emerald-500 animate-pulse"
+                    : "bg-amber-500"
                 )}
               />
-              {syncDegraded
-                ? "Reconnecting..."
-                : `Live · ${new Date(mapData.updated_at).toLocaleTimeString()}`}
+              {connectionState === "connected"
+                ? `Live · WebSocket (${new Date(mapData.updated_at).toLocaleTimeString()})`
+                : connectionState === "connecting"
+                ? "Connecting..."
+                : "Reconnecting..."}
             </span>
           </div>
         </CardContent>
