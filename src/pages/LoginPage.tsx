@@ -100,6 +100,7 @@ export const LoginPage: React.FC = () => {
                 name="username"
                 type="text"
                 autoComplete="username"
+                maxLength={150}
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -113,6 +114,7 @@ export const LoginPage: React.FC = () => {
                 id="login-password"
                 name="password"
                 autoComplete="current-password"
+                maxLength={128}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

@@ -63,7 +63,16 @@ The Auditor Dashboard renders a 7-day stacked bar chart (Occupied vs. Free out o
 
 ## 5. Validation, Failure Handling & Security Decisions
 
-- **JWT Authentication (`Authorization: Bearer <token>`)**: Chosen over cookie sessions to avoid cross-origin third-party cookie / `SameSite` issues when the UI and API are hosted on separate free-tier domains, and stored in `sessionStorage` so separate browser tabs can hold independent sessions cleanly.
+- **JWT Authentication (`Authorization: Bearer <token>`)**: Chosen over cookie sessions to avoid cross-origin third-party cookie / `SameSite` issues when the UI and API are hosted on separate free-tier domains, and stored in `sessionStorage` so separate browser tabs can hold independent sessions cleanly. WebSocket connections authenticate via JWT on handshake and validate browser `Origin` against `CORS_ALLOWED_ORIGINS` in production.
+- **API & WebSocket Flood Protection**: DRF throttling limits anonymous (`120/min`), authenticated (`600/min`), auth login/refresh (`30/min`), and mutating operations (`120/min`), returning HTTP `429` (surfaced cleanly in the UI). WebSocket connections enforce a 4 KB frame limit and close flooded sockets (`> 20` inbound frames per 5 seconds, close code `4008`).
+- **Frontend & Backend Validation Parity**: Every user-entered field validates identically in React and DRF serializers:
+  - `pallet_number`: `2–64` chars (`A–Z`, `a–z`, `0–9`, `.`, `_`, `-`).
+  - `barcode`: `2–64` chars (`A–Z`, `a–z`, `0–9`, `-`).
+  - `item_name`: `2–128` chars, non-control characters.
+  - `quantity`: whole integer `1–1,000,000`.
+  - `destination` / `location`: valid `A1–E5` coordinate (`A1` rejected for Load and Unload).
+  - `username`: `3–50` chars (`A–Z`, `a–z`, `0–9`, `.`, `_`, `-`), case-insensitively unique.
+  - `password`: `8–128` chars, no spaces, requiring uppercase, lowercase, digit, and special character (`StrongPasswordValidator` + live `PasswordChecklist`).
 - **Self-lockout protection**: Admins cannot delete or demote/deactivate their own active account (`400 Bad Request` on backend + disabled controls in UI).
 - **Concurrency & State Invariants**:
   - `A1` rejected for both Load and Unload (`400 Bad Request`).

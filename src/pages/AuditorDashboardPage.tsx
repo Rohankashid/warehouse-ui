@@ -389,6 +389,7 @@ export const AuditorDashboardPage: React.FC = () => {
                   type="text"
                   aria-label="Search inventory"
                   data-testid="inventory-search-input"
+                  maxLength={100}
                   value={inventoryQuery}
                   onChange={(e) => {
                     setInventoryQuery(e.target.value);
@@ -562,6 +563,7 @@ export const AuditorDashboardPage: React.FC = () => {
                     type="text"
                     aria-label="Search transfers"
                     data-testid="transfers-search-input"
+                    maxLength={100}
                     value={movementQuery}
                     onChange={(e) => {
                       setMovementQuery(e.target.value);

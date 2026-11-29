@@ -194,6 +194,13 @@ async function request<T>(
     : await res.text().catch(() => null);
 
   if (!res.ok) {
+    if (res.status === 429) {
+      const retryAfter = res.headers.get("Retry-After");
+      const waitHint = retryAfter
+        ? `Please wait ${retryAfter} seconds and try again.`
+        : "Please wait a moment and try again.";
+      throw new ApiError(`Too many requests. ${waitHint}`, 429, data);
+    }
     throw new ApiError(
       extractErrorMessage(data, `Request failed with status ${res.status}`),
       res.status,

@@ -48,6 +48,8 @@ import { api, ApiError } from "@/api/client";
 import { useAuth } from "@/context/AuthContext";
 import type { UserProfile, UserRole } from "@/types";
 
+const USERNAME_RE = /^[A-Za-z0-9_.-]+$/;
+
 export const UsersAdminPage: React.FC = () => {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<UserProfile[]>([]);
@@ -102,6 +104,22 @@ export const UsersAdminPage: React.FC = () => {
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedUsername = newUsername.trim();
+    if (trimmedUsername.length < 3 || trimmedUsername.length > 50) {
+      setBanner({
+        type: "error",
+        message: "Username must be between 3 and 50 characters.",
+      });
+      return;
+    }
+    if (!USERNAME_RE.test(trimmedUsername)) {
+      setBanner({
+        type: "error",
+        message:
+          "Username may only contain letters, numbers, '.', '_', or '-'.",
+      });
+      return;
+    }
     if (!createPasswordValid) {
       setBanner({
         type: "error",
@@ -113,7 +131,7 @@ export const UsersAdminPage: React.FC = () => {
     setCreating(true);
     try {
       const created = await api.createUser({
-        username: newUsername.trim(),
+        username: trimmedUsername,
         password: newPassword,
         role: newRole,
       });
@@ -263,6 +281,8 @@ export const UsersAdminPage: React.FC = () => {
                 id="create-username"
                 name="username"
                 type="text"
+                minLength={3}
+                maxLength={50}
                 required
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
@@ -276,6 +296,7 @@ export const UsersAdminPage: React.FC = () => {
                 id="create-password"
                 name="password"
                 minLength={8}
+                maxLength={128}
                 required
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
@@ -322,6 +343,7 @@ export const UsersAdminPage: React.FC = () => {
             <Input
               type="text"
               aria-label="Search accounts"
+              maxLength={100}
               value={userQuery}
               onChange={(e) => setUserQuery(e.target.value)}
               placeholder="Filter username or role..."
@@ -511,6 +533,7 @@ export const UsersAdminPage: React.FC = () => {
               <PasswordInput
                 id="reset-password-input"
                 minLength={8}
+                maxLength={128}
                 required
                 value={resetPasswordValue}
                 onChange={(e) => setResetPasswordValue(e.target.value)}

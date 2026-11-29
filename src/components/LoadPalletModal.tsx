@@ -16,6 +16,9 @@ import { Select } from "@/components/ui/select";
 import { api, ApiError } from "@/api/client";
 import type { OperationResponse, StorageLocationCell } from "@/types";
 
+const PALLET_NUMBER_RE = /^[A-Za-z0-9._-]+$/;
+const BARCODE_RE = /^[A-Za-z0-9-]+$/;
+
 interface LoadPalletModalProps {
   isOpen: boolean;
   locations: StorageLocationCell[];
@@ -63,24 +66,38 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
     e.preventDefault();
     setError(null);
 
+    const trimmedPallet = palletNumber.trim();
+    const trimmedBarcode = barcode.trim();
+    const trimmedItem = itemName.trim();
     const parsedQty = Number(quantity);
-    if (!palletNumber.trim()) {
-      setError("Pallet number is required.");
+
+    if (trimmedPallet.length < 2 || trimmedPallet.length > 64) {
+      setError("Pallet number must be between 2 and 64 characters.");
       return;
     }
-    if (!barcode.trim()) {
-      setError("Barcode is required.");
+    if (!PALLET_NUMBER_RE.test(trimmedPallet)) {
+      setError(
+        "Pallet number may only contain letters, numbers, '.', '_', or '-'."
+      );
       return;
     }
-    if (!itemName.trim()) {
-      setError("Item/product name is required.");
+    if (trimmedBarcode.length < 2 || trimmedBarcode.length > 64) {
+      setError("Barcode must be between 2 and 64 characters.");
       return;
     }
-    if (!Number.isInteger(parsedQty) || parsedQty < 1) {
-      setError("Quantity must be a whole number of at least 1.");
+    if (!BARCODE_RE.test(trimmedBarcode)) {
+      setError("Barcode may only contain letters, numbers, or '-'.");
       return;
     }
-    if (!destination) {
+    if (trimmedItem.length < 2 || trimmedItem.length > 128) {
+      setError("Item/product name must be between 2 and 128 characters.");
+      return;
+    }
+    if (!Number.isInteger(parsedQty) || parsedQty < 1 || parsedQty > 1000000) {
+      setError("Quantity must be a whole number between 1 and 1,000,000.");
+      return;
+    }
+    if (!destination || destination === "A1") {
       setError("Select a free destination storage location.");
       return;
     }
@@ -88,9 +105,9 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
     setSubmitting(true);
     try {
       const res = await api.loadPallet({
-        pallet_number: palletNumber.trim(),
-        barcode: barcode.trim(),
-        item_name: itemName.trim(),
+        pallet_number: trimmedPallet,
+        barcode: trimmedBarcode,
+        item_name: trimmedItem,
         quantity: parsedQty,
         destination,
       });
@@ -150,6 +167,8 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 id="load-pallet-number"
                 name="pallet_number"
                 type="text"
+                minLength={2}
+                maxLength={64}
                 required
                 placeholder="e.g. PLT-2045"
                 value={palletNumber}
@@ -163,6 +182,8 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 id="load-barcode"
                 name="barcode"
                 type="text"
+                minLength={2}
+                maxLength={64}
                 required
                 placeholder="e.g. 890100200301"
                 value={barcode}
@@ -177,6 +198,8 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
               id="load-item-name"
               name="item_name"
               type="text"
+              minLength={2}
+              maxLength={128}
               required
               placeholder="e.g. Precision Stepper Motor"
               value={itemName}
@@ -192,6 +215,7 @@ export const LoadPalletModal: React.FC<LoadPalletModalProps> = ({
                 name="quantity"
                 type="number"
                 min={1}
+                max={1000000}
                 step={1}
                 required
                 value={quantity}
