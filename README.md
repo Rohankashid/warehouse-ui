@@ -10,9 +10,9 @@ React + TypeScript frontend for the 5×5 automated Warehouse Management System, 
 
 - **UI Repository:** https://github.com/Rohankashid/warehouse-ui
 - **API Repository:** https://github.com/Rohankashid/warehouse-api
-- **Hosted UI URL:** `<HOSTED_UI_HTTPS_URL>`
-- **Hosted Login URL:** `<HOSTED_UI_HTTPS_URL>/login`
-- **Hosted API URL:** `<HOSTED_API_HTTPS_URL>`
+- **Hosted UI URL:** https://warehouse-ui-mu.vercel.app
+- **Hosted Login URL:** https://warehouse-ui-mu.vercel.app/login
+- **Hosted API URL:** https://warehouse-api-ijk2.onrender.com
 
 ## Supported Runtimes
 
@@ -107,5 +107,5 @@ npm test
 ## Known Limitations
 
 - Real-time map broadcasts use `InMemoryChannelLayer` (single-process ASGI), which is ideal for single-instance free-tier deployment but would need Redis (`channels_redis`) for multi-worker horizontal scaling.
-- Free-tier hosted API instances sleep after inactivity and may incur a cold-start delay (~30–50s) on the first request.
-- Update `<HOSTED_UI_HTTPS_URL>` and `<HOSTED_API_HTTPS_URL>` above once the live Render + Vercel deployments are active, then push the final commit before submission.
+- Free-tier hosted API instances on Render sleep after inactivity and may incur a cold-start delay (~30–50s) on the first request.
+- Hosted persistence is backed by Neon PostgreSQL; WebSocket fallback triggers automatic exponential-backoff reconnection and snapshot refresh if the Render instance restarts.
